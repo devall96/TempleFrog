@@ -52,18 +52,34 @@ static void use_save_folder(std::vector<std::string>& args) {
 // --game <path> (or --game=<path>): start straight into the game with this ROM,
 // for launchers (RecompLauncher), scripts and shortcuts. Removed from args and
 // returned; empty when not given, which leaves every other start as it was.
+// The Linux AppImage's AppRun changes to the data folder before starting us and
+// passes the folder it was started from in TEMPLEFROG_CALLER_CWD, so a relative
+// path is taken against that folder. Elsewhere the variable is unset and the
+// path is left as given.
+static std::string caller_path(std::string path) {
+    const char* cwd = std::getenv("TEMPLEFROG_CALLER_CWD");
+    if (path.empty() || !cwd || !cwd[0]) return path;
+    std::filesystem::path p(path);
+    if (p.is_relative()) {
+        std::error_code ec;
+        const std::filesystem::path abs = std::filesystem::absolute(std::filesystem::path(cwd) / p, ec);
+        if (!ec) return abs.string();
+    }
+    return path;
+}
+
 static std::string take_game_arg(std::vector<std::string>& args) {
     for (size_t i = 1; i < args.size(); ++i) {
         if (args[i] == "--game" && i + 1 < args.size()) {
             std::string path = args[i + 1];
             args.erase(args.begin() + static_cast<std::ptrdiff_t>(i),
                        args.begin() + static_cast<std::ptrdiff_t>(i + 2));
-            return path;
+            return caller_path(path);
         }
         if (args[i].rfind("--game=", 0) == 0) {
             std::string path = args[i].substr(7);
             args.erase(args.begin() + static_cast<std::ptrdiff_t>(i));
-            return path;
+            return caller_path(path);
         }
     }
     return {};
