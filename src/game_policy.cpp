@@ -20,6 +20,9 @@
 #include "recomp_runtime_ui.h"
 #define TEMPLEFROG_HAVE_MENU 1
 #endif
+#if defined(TEMPLEFROG_HQX)
+#include "hq2x_filter.h"
+#endif
 #if __has_include("launcher_i18n.h")
 #include "launcher_i18n.h"
 #define TEMPLEFROG_HAVE_I18N 1
@@ -57,12 +60,16 @@ constexpr std::uint16_t kKeyUp = 1u << 6, kKeyDown = 1u << 7;
 constexpr const char* kLanguageKey = "templefrog.language";
 constexpr const char* kRumbleKey = "templefrog.rumble";
 constexpr const char* kTimerKey = "templefrog.speedrun_timer";
+constexpr const char* kUpscaleKey = "templefrog.upscale";
 
 // 0 = let the game ask; 1..5 = English, Francais, Deutsch, Espanol, Italiano.
 std::atomic<int> g_language{0};
 std::atomic<int> g_rumble{0};
 std::atomic<int> g_timer{0};
+std::atomic<int> g_upscale{0};   // Graphics > Upscaling: 0 off, or the HQx factor 2..4
 std::string g_ini_path;
+
+const char* const kUpscaleChoices[] = {"Off", "HQ2x", "HQ3x", "HQ4x"};
 
 const char* const kLanguageChoices[] = {
     "Ask every time", "English", "Fran\xC3\xA7" "ais", "Deutsch",
@@ -74,7 +81,8 @@ void save_settings() {
     std::ofstream out(g_ini_path, std::ios::trunc);
     out << "[TempleFrog]\nlanguage=" << g_language.load()
         << "\nrumble=" << g_rumble.load()
-        << "\nspeedrun_timer=" << g_timer.load() << "\n";
+        << "\nspeedrun_timer=" << g_timer.load()
+        << "\nupscale=" << g_upscale.load() << "\n";
 }
 
 void load_settings() {
@@ -98,6 +106,8 @@ void load_settings() {
             g_rumble.store(v != 0 ? 1 : 0);
         } else if (key == "speedrun_timer") {
             g_timer.store(v != 0 ? 1 : 0);
+        } else if (key == "upscale") {
+            if (v == 0 || (v >= 2 && v <= 4)) g_upscale.store(v);
         }
     }
 }
@@ -307,12 +317,17 @@ std::uint16_t policy(const gbarecomp::TouchFrameInfo* f) {
 }
 
 #if defined(TEMPLEFROG_HAVE_MENU)
-RecompRuntimeUiItem g_items[3];
+RecompRuntimeUiItem g_items[4];
 
 int ui_get(const char* key, int* out) {
     if (std::strcmp(key, kLanguageKey) == 0) { *out = g_language.load(); return 1; }
     if (std::strcmp(key, kRumbleKey) == 0) { *out = g_rumble.load(); return 1; }
     if (std::strcmp(key, kTimerKey) == 0) { *out = g_timer.load(); return 1; }
+    if (std::strcmp(key, kUpscaleKey) == 0) {
+        const int up = g_upscale.load();
+        *out = up ? up - 1 : 0;   // Off, HQ2x, HQ3x, HQ4x
+        return 1;
+    }
     return 0;
 }
 
@@ -333,6 +348,15 @@ int ui_set(const char* key, int value) {
     }
     if (std::strcmp(key, kTimerKey) == 0) {
         g_timer.store(value != 0 ? 1 : 0);
+        save_settings();
+        return 1;
+    }
+    if (std::strcmp(key, kUpscaleKey) == 0) {
+        g_upscale.store(value >= 1 && value <= 3 ? value + 1 : 0);
+#if defined(TEMPLEFROG_HQX)
+        // The player's choice: also what the engine's mod reset returns to.
+        gbarecomp::set_player_hqx_scale(static_cast<unsigned>(g_upscale.load()));
+#endif
         save_settings();
         return 1;
     }
@@ -388,8 +412,27 @@ void templefrog_policy_install(gbarecomp::RunOptions& opts, const std::string& e
     timer.description = "Shows the current level's time, the total time spent in levels, and the last level's split. Counts game frames, so pausing never adds time.";
     timer.type = RECOMP_RUNTIME_UI_BOOL;
 
+    std::size_t item_count = 3;
+#if defined(TEMPLEFROG_HQX)
+    // Graphics > Upscaling: HQx redraws the picture before the window scaler.
+    // Presentation only; about 2.4 ms more present time per frame at HQ4x.
+    RecompRuntimeUiItem& upscale = g_items[3];
+    upscale = RecompRuntimeUiItem{};
+    upscale.key = kUpscaleKey;
+    upscale.section = "Graphics";
+    upscale.label = "Upscaling";
+    upscale.description = "Redraws the game's pixel art at 2, 3 or 4 times its size with HQx, smoothing edges and curves before it is scaled to the window. Off keeps the original pixels.";
+    upscale.type = RECOMP_RUNTIME_UI_CHOICE;
+    upscale.minimum = 0;
+    upscale.maximum = 3;
+    upscale.step = 1;
+    upscale.choices = kUpscaleChoices;
+    upscale.choice_count = 4;
+    gbarecomp::set_player_hqx_scale(static_cast<unsigned>(g_upscale.load()));
+    item_count = 4;
+#endif
     opts.ui_extra_items = g_items;
-    opts.ui_extra_item_count = 3;
+    opts.ui_extra_item_count = item_count;
     opts.ui_get = ui_get;
     opts.ui_set = ui_set;
 #endif
