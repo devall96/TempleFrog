@@ -53,5 +53,8 @@ export RECOMP_HOST_LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}"
 # (native/) lands in the data folder.
 export TEMPLEFROG_KIT_DIR="$PAYLOAD/gamekit"
 
+# The launcher and fonts load by relative path, so run from the data folder, but
+# keep the caller's folder so a relative --game path still finds the ROM.
+export TEMPLEFROG_CALLER_CWD="$PWD"
 cd "$DATA"
 exec "$DATA/TempleFrog" "$@"
