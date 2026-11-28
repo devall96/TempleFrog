@@ -6,6 +6,10 @@
 #include <string>
 #include <vector>
 
+#if __has_include(<SDL_hints.h>)
+#include <SDL_hints.h>  // not SDL.h: it would rename main()
+#endif
+
 #include "gax_hq.h"
 #include "game_policy.h"
 #include "launch_checks.h"
@@ -226,6 +230,18 @@ static void prepare_game_start(std::vector<std::string>& args, const char* argv0
 }
 
 int main(int argc, char** argv) {
+#if __has_include(<SDL_hints.h>)
+    // Before anything starts SDL's controller support (the launcher, or
+    // RecompLauncher's SDL_Init ahead of the game): SDL's device notifications
+    // and raw-input handling on SDL's own thread, so plugging or unplugging a
+    // controller never blocks the game thread. gbarecomp does the device
+    // re-scans on its controller thread (host_window.cpp, start_pad_thread).
+    // GBARECOMP_PAD_THREAD=0 turns both off.
+    {
+        const char* pad_thread = std::getenv("GBARECOMP_PAD_THREAD");
+        if (!(pad_thread && pad_thread[0] == '0')) SDL_SetHint(SDL_HINT_JOYSTICK_THREAD, "1");
+    }
+#endif
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--help") == 0 ||
             std::strcmp(argv[i], "-h") == 0) {
