@@ -140,8 +140,8 @@ if(COMMAND gbarecomp_stage_hq2x)
     gbarecomp_stage_hq2x(TempleFrog)
 endif()
 if(TARGET gbarecomp_hqx)
-    # Trusted plugin behind the preloaded "Pixel Smoothing" HQ2x/3x/4x feature.
-    target_sources(TempleFrog PRIVATE src/hqx_plugin.cpp)
+    # Graphics > Upscaling in the in-game menu (src/game_policy.cpp).
+    set_property(SOURCE src/game_policy.cpp APPEND PROPERTY COMPILE_DEFINITIONS TEMPLEFROG_HQX)
 endif()
 
 # Preloaded mod catalog (HQ2x presentation toggle) staged next to the exe.

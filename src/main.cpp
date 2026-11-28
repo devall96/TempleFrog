@@ -278,6 +278,15 @@ int main(int argc, char** argv) {
     if (prepare) return 0;  // the game is linked in: nothing to prepare
 #endif
     templefrog_start_log(exe_dir);
+    {
+        // 0.2.0 and earlier shipped HQx as a Mods-page feature; it is now
+        // Graphics > Upscaling (src/game_policy.cpp). A copy unzipped over an
+        // old one still has the package, which would list a feature with no
+        // plugin behind it. Linux's AppRun replaces mods/packages on update.
+        std::error_code ec;
+        std::filesystem::remove_all(std::filesystem::path(exe_dir) / "mods" / "packages" /
+                                        "templefrog.presentation.hqx", ec);
+    }
 
     gbarecomp::RunOptions opts;
     opts.builtin_game_name = "Frogger's Adventures: Temple of the Frog";
@@ -312,6 +321,15 @@ int main(int argc, char** argv) {
     opts.desktop_entry_comment = "Frogger's Adventures: Temple of the Frog, recompiled for PC";
     opts.desktop_entry_icon_ico = "assets/img/icon.ico";
     opts.desktop_entry_icon_png = "assets/img/icon.png";
+
+    // CHEATS page (mods/preloaded/packages/templefrog.cheats). The lives cheat
+    // holds the HUD run-state counter at 9. Whether the battery save keeps
+    // lives is not checked, so the wording covers both.
+    opts.cheats_warning_title = "Cheats change how the game plays";
+    opts.cheats_warning_text =
+        "A cheat rewrites the game's memory while it is on. Infinite lives keeps Frogger's lives at 9; "
+        "turn it off and lives count down as normal again. If the game saves while a cheat is on, "
+        "that save can keep the lives you had then. Changes apply when you press PLAY.";
 
     // Native high-quality mixer for the game's sound engine ("Enhanced
     // audio" in the in-game menu's Audio tab).

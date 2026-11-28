@@ -459,4 +459,26 @@ T.update({
    "Manca il kit di gioco di TempleFrog; reinstalla TempleFrog."),
  "Details are in": ("Détails dans", "Details stehen in", "Detalles en", "Dettagli in"),
  "Close": ("Fermer", "Schließen", "Cerrar", "Chiudi"),
+ "CHEATS": ("TRICHE", "CHEATS", "TRUCOS", "TRUCCHI"),
+ "Turn all cheats off": ("Désactiver toute la triche", "Alle Cheats aus", "Desactivar todos los trucos", "Disattiva tutti i trucchi"),
+ "Turn every cheat off": ("Désactiver chaque code de triche", "Jeden Cheat ausschalten", "Desactivar cada truco", "Disattiva ogni trucco"),
+ "Disable every installed mod feature": ("Désactiver chaque fonction de mod installée", "Jede installierte Mod-Funktion deaktivieren", "Desactivar cada función de mod instalada", "Disattiva ogni funzione mod installata"),
+ "Cheats change the game": ("La triche modifie le jeu", "Cheats verändern das Spiel", "Los trucos cambian el juego", "I trucchi cambiano il gioco"),
+ "A cheat rewrites the game's memory while it is on, and some games save what they find there. Try cheats on a save you don't mind changing. Changes apply when you press PLAY.":
+  ("Un code de triche réécrit la mémoire du jeu tant qu'il est actif, et certains jeux sauvegardent ce qu'ils y trouvent. Essayez la triche sur une sauvegarde que vous acceptez de modifier. Les changements s'appliquent quand vous appuyez sur JOUER.",
+   "Ein Cheat überschreibt den Speicher des Spiels, solange er an ist, und manche Spiele speichern, was sie dort finden. Probiere Cheats mit einem Spielstand aus, der sich ändern darf. Änderungen gelten, sobald du SPIELEN drückst.",
+   "Un truco reescribe la memoria del juego mientras está activado, y algunos juegos guardan lo que encuentran ahí. Prueba los trucos en una partida que no te importe cambiar. Los cambios se aplican al pulsar JUGAR.",
+   "Un trucco riscrive la memoria del gioco finché è attivo, e alcuni giochi salvano ciò che vi trovano. Prova i trucchi su un salvataggio che non ti dispiace modificare. Le modifiche si applicano quando premi GIOCA."),
+ "Cheats change how the game plays": ("La triche change le jeu", "Cheats verändern das Spielen", "Los trucos cambian cómo se juega", "I trucchi cambiano il modo di giocare"),
+ "A cheat rewrites the game's memory while it is on. Infinite lives keeps Frogger's lives at 9; turn it off and lives count down as normal again. If the game saves while a cheat is on, that save can keep the lives you had then. Changes apply when you press PLAY.":
+  ("Un code de triche réécrit la mémoire du jeu tant qu'il est actif. Vies infinies garde les vies de Frogger à 9 ; désactivez-le et les vies diminuent de nouveau normalement. Si le jeu sauvegarde pendant qu'un code est actif, cette sauvegarde peut garder les vies que vous aviez alors. Les changements s'appliquent quand vous appuyez sur JOUER.",
+   "Ein Cheat überschreibt den Speicher des Spiels, solange er an ist. Unendliche Leben hält Froggers Leben bei 9; schaltest du ihn aus, zählen die Leben wieder normal herunter. Speichert das Spiel, während ein Cheat an ist, kann der Spielstand die Leben von diesem Moment behalten. Änderungen gelten, sobald du SPIELEN drückst.",
+   "Un truco reescribe la memoria del juego mientras está activado. Vidas infinitas mantiene las vidas de Frogger en 9; desactívalo y las vidas vuelven a bajar con normalidad. Si el juego guarda mientras un truco está activado, esa partida puede conservar las vidas que tenías entonces. Los cambios se aplican al pulsar JUGAR.",
+   "Un trucco riscrive la memoria del gioco finché è attivo. Vite infinite tiene le vite di Frogger a 9; disattivalo e le vite tornano a scendere normalmente. Se il gioco salva mentre un trucco è attivo, quel salvataggio può conservare le vite che avevi in quel momento. Le modifiche si applicano quando premi GIOCA."),
+ "Upscaling": ("Agrandissement", "Hochskalierung", "Escalado", "Upscaling"),
+ "Redraws the game's pixel art at 2, 3 or 4 times its size with HQx, smoothing edges and curves before it is scaled to the window. Off keeps the original pixels.":
+  ("Redessine les pixels du jeu à 2, 3 ou 4 fois leur taille avec HQx, en lissant bords et courbes avant la mise à l'échelle de la fenêtre. Non garde les pixels d'origine.",
+   "Zeichnet die Pixelgrafik des Spiels mit HQx in 2-, 3- oder 4-facher Größe neu und glättet Kanten und Kurven, bevor sie aufs Fenster skaliert wird. Aus behält die Originalpixel.",
+   "Redibuja el pixel art del juego a 2, 3 o 4 veces su tamaño con HQx, suavizando bordes y curvas antes de escalarlo a la ventana. No mantiene los píxeles originales.",
+   "Ridisegna la pixel art del gioco a 2, 3 o 4 volte la sua dimensione con HQx, smussando bordi e curve prima di scalarla alla finestra. No mantiene i pixel originali."),
 })
