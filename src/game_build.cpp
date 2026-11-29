@@ -171,6 +171,8 @@ void append_file(std::ofstream& to, const fs::path& from, const std::string& tit
 // The last lines of a tool's output, for the error the player sees.
 std::string tail_lines(const fs::path& p, int count) {
     std::string text = trim(read_text(p));
+    // A tool killed before it wrote anything (e.g. by Gatekeeper) leaves an empty log.
+    if (text.empty()) return "(no output; the tool was stopped or could not start)";
     size_t pos = text.size();
     for (int i = 0; i < count && pos != std::string::npos && pos > 0; ++i)
         pos = text.rfind('\n', pos - 1);
