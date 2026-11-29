@@ -13,6 +13,7 @@
 #include "gax_hq.h"
 #include "game_policy.h"
 #include "launch_checks.h"
+#include "macos_bundle.h"
 #include "runtime.h"
 
 #if defined(GBAGAME_RECOMP_UI)
@@ -246,6 +247,10 @@ static void prepare_game_start(std::vector<std::string>& args, const char* argv0
 }
 
 int main(int argc, char** argv) {
+    // A TempleFrog.app runs from its data folder (src/macos_bundle.cpp): the
+    // engine finds its writable files next to argv[0], so argv[0] moves there.
+    static std::string bundled_argv0 = templefrog_macos_enter_data_folder();
+    if (!bundled_argv0.empty() && argc > 0) argv[0] = bundled_argv0.data();
 #if __has_include(<SDL_hints.h>)
     // Before anything starts SDL's controller support (the launcher, or
     // RecompLauncher's SDL_Init ahead of the game): SDL's device notifications

@@ -1,4 +1,5 @@
 #include "boxart.h"
+#include "macos_bundle.h"
 
 #include <cstdint>
 #include <cstdio>
@@ -164,8 +165,12 @@ bool run_hidden(const fs::path& exe, const std::vector<fs::path>& args, const fs
 }
 #else
 fs::path exe_path() {
+#if defined(__APPLE__)
+    return fs::path(templefrog_macos_executable_path());
+#else
     std::error_code ec;
     return fs::read_symlink("/proc/self/exe", ec);
+#endif
 }
 
 bool run_hidden(const fs::path& exe, const std::vector<fs::path>& args, const fs::path& cwd,
