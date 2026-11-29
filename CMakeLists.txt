@@ -59,6 +59,8 @@ if(TEMPLEFROG_GAME_MODULES)
     # the module SDK and the compiler (tools/zig_toolchain.py).
     if(WIN32)
         set(TEMPLEFROG_ZIG_PLATFORM windows)
+    elseif(APPLE)
+        set(TEMPLEFROG_ZIG_PLATFORM macos)
     else()
         set(TEMPLEFROG_ZIG_PLATFORM linux)
     endif()
