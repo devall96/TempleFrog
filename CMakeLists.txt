@@ -51,7 +51,8 @@ if(TEMPLEFROG_GAME_MODULES)
     # The recompiler players run: one file, no compiler runtime DLLs beside it.
     if(MINGW)
         target_link_options(gba_recompile PRIVATE -static)
-    elseif(UNIX)
+    elseif(UNIX AND NOT APPLE)
+        # Apple has no static libc++/libgcc; the system libc++ is always there.
         target_link_options(gba_recompile PRIVATE -static-libstdc++ -static-libgcc)
     endif()
     # The game kit next to the program (tools/make_gamekit.py): the recompiler,
@@ -93,6 +94,12 @@ if(MSVC)
     target_link_libraries(TempleFrog PRIVATE
         gbarecomp_runtime gbarecomp_debug gbarecomp_gba gbarecomp_armv4t)
     target_link_options(TempleFrog PRIVATE /STACK:16777216)
+elseif(APPLE)
+    # ld64 resolves symbols across static archives without --start-group.
+    target_link_libraries(TempleFrog PRIVATE
+        gbarecomp_runtime gbarecomp_debug gbarecomp_gba gbarecomp_armv4t)
+    # 16 MiB main-thread stack, matching the Windows /STACK reserve.
+    target_link_options(TempleFrog PRIVATE -Wl,-stack_size,0x1000000)
 else()
     target_link_libraries(TempleFrog PRIVATE
         "-Wl,--start-group"
