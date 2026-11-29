@@ -28,6 +28,14 @@ set(GBARECOMP_ENABLE_HQ2X ON CACHE BOOL "Build the optional HQ2x presentation li
 option(TEMPLEFROG_GAME_MODULES "Build the game from the player's ROM at run time" ON)
 set(GBARECOMP_GAME_MODULE ${TEMPLEFROG_GAME_MODULES} CACHE BOOL "" FORCE)
 
+# macOS: no runtime self-heal compiler. TempleFrog's code is fully static, and on
+# a Mac without Xcode's tools the `c++` it would run is Apple's stub, which pops
+# the "install developer tools" dialog. A miss still runs on the interpreter
+# bridge and is reported (GBARECOMP_SELFHEAL_RECOMPILE=1 turns healing back on).
+if(APPLE)
+    set(GBARECOMP_SELFHEAL_RECOMPILE_DEFAULT OFF CACHE BOOL "" FORCE)
+endif()
+
 add_subdirectory("${GBARECOMP_ROOT}" gbarecomp_build EXCLUDE_FROM_ALL)
 
 set(GAME_GENERATED_SOURCES)
@@ -45,7 +53,7 @@ if(NOT TEMPLEFROG_GAME_MODULES)
 endif()
 
 add_executable(TempleFrog src/main.cpp src/gax_hq.cpp src/game_policy.cpp src/launch_checks.cpp
-    src/game_build.cpp src/build_screen.cpp ${GAME_GENERATED_SOURCES})
+    src/game_build.cpp src/build_screen.cpp src/macos_bundle.cpp ${GAME_GENERATED_SOURCES})
 if(TEMPLEFROG_GAME_MODULES)
     target_compile_definitions(TempleFrog PRIVATE TEMPLEFROG_GAME_MODULES=1)
     # The recompiler players run: one file, no compiler runtime DLLs beside it.
