@@ -17,7 +17,9 @@
   "start": {
     "program": [
       "TempleFrog.exe",
-      "TempleFrog.AppImage"
+      "TempleFrog.AppImage",
+      "TempleFrog.app",
+      "TempleFrog.app/Contents/MacOS/TempleFrog"
     ],
     "args": [
       "--game",
@@ -30,7 +32,9 @@
   "prepare": {
     "program": [
       "TempleFrog.exe",
-      "TempleFrog.AppImage"
+      "TempleFrog.AppImage",
+      "TempleFrog.app",
+      "TempleFrog.app/Contents/MacOS/TempleFrog"
     ],
     "args": [
       "--prepare",
@@ -42,6 +46,7 @@
   },
   "saves": [
     "{install}/saves",
+    "{data}/saves",
     "{install}/TempleFrog-data/saves",
     "{local}/TempleFrog/saves"
   ],
@@ -53,6 +58,10 @@
         {
           "path": "{install}/config.ini",
           "if": "{install}/TempleFrog.exe"
+        },
+        {
+          "path": "{data}/config.ini",
+          "if": "{install}/TempleFrog.app"
         },
         {
           "path": "{install}/TempleFrog-data/config.ini",
@@ -72,6 +81,10 @@
           "if": "{install}/TempleFrog.exe"
         },
         {
+          "path": "{data}/templefrog.ini",
+          "if": "{install}/TempleFrog.app"
+        },
+        {
           "path": "{install}/TempleFrog-data/templefrog.ini",
           "if": "{install}/portable.txt"
         },
@@ -88,6 +101,10 @@
         "if": "{install}/TempleFrog.exe"
       },
       {
+        "path": "{data}/saves",
+        "if": "{install}/TempleFrog.app"
+      },
+      {
         "path": "{install}/TempleFrog-data/saves",
         "if": "{install}/portable.txt"
       },
@@ -101,6 +118,10 @@
         "if": "{install}/TempleFrog.exe"
       },
       {
+        "path": "{data}/logs",
+        "if": "{install}/TempleFrog.app"
+      },
+      {
         "path": "{install}/TempleFrog-data/logs",
         "if": "{install}/portable.txt"
       },
@@ -112,6 +133,10 @@
       {
         "path": "{install}",
         "if": "{install}/TempleFrog.exe"
+      },
+      {
+        "path": "{data}",
+        "if": "{install}/TempleFrog.app"
       },
       {
         "path": "{install}/TempleFrog-data",
@@ -137,7 +162,7 @@
       "id": "window",
       "label": "Window",
       "group": "Display",
-      "help": "Play in a window, in a borderless fullscreen window, or in exclusive fullscreen.",
+      "help": "Play in a window, in a borderless fullscreen window, or in exclusive fullscreen (on a Mac, Exclusive is the same as Borderless).",
       "choices": [
         {
           "label": "Windowed",
@@ -598,5 +623,10 @@
       "help": "TempleFrog's folder (on Linux, ~/.local/share/TempleFrog): put your BIOS in its bios folder as gba_bios.bin.",
       "open": "game"
     }
-  ]
+  ],
+  "system": {
+    "macos": {
+      "version": "15"
+    }
+  }
 }
