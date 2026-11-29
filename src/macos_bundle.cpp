@@ -17,6 +17,7 @@
 #if defined(__APPLE__)
 
 #include <mach-o/dyld.h>
+#include <sys/xattr.h>
 #include <unistd.h>
 
 #include <climits>
@@ -77,6 +78,58 @@ void sync_shipped_files(const fs::path& resources, const fs::path& data) {
     std::ofstream(data / ".build-stamp", std::ios::binary) << stamp;
 }
 
+bool quarantined(const fs::path& p) {
+    return getxattr(p.c_str(), "com.apple.quarantine", nullptr, 0, 0, XATTR_NOFOLLOW) >= 0;
+}
+
+void clear_quarantine(const fs::path& root) {
+    std::error_code ec;
+    removexattr(root.c_str(), "com.apple.quarantine", XATTR_NOFOLLOW);
+    for (auto it = fs::recursive_directory_iterator(root, ec);
+         !ec && it != fs::recursive_directory_iterator(); it.increment(ec))
+        removexattr(it->path().c_str(), "com.apple.quarantine", XATTR_NOFOLLOW);
+}
+
+// The game kit to run. The player approves TempleFrog once, but macOS holds
+// every quarantined tool TempleFrog starts on a prompt with no window (zig
+// never returns). The kit's flag is cleared in place when the app's folder is
+// writable; an app opened where it was downloaded runs from a read-only
+// translocated copy instead, so the kit is copied into the data folder (once
+// per build) and run from there.
+fs::path usable_kit(const fs::path& kit, const fs::path& data, const std::string& stamp) {
+    const fs::path zig = kit / "zig" / "zig";
+    if (!quarantined(zig)) return kit;
+    clear_quarantine(kit);
+    if (!quarantined(zig)) return kit;
+    std::error_code ec;
+    const fs::path copy = data / "gamekit";
+    if (read_all(copy / ".build-stamp") != stamp || quarantined(copy / "zig" / "zig")) {
+        fs::remove_all(copy, ec);
+        // Not fs::copy(recursive): it keeps the bundle's read-only modes, and a
+        // copied read-only folder then refuses its own contents.
+        fs::create_directories(copy, ec);
+        for (auto it = fs::recursive_directory_iterator(kit, ec);
+             !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
+            const fs::path to = copy / fs::relative(it->path(), kit, ec);
+            if (it->is_symlink(ec)) fs::copy_symlink(it->path(), to, ec);
+            else if (it->is_directory(ec)) fs::create_directories(to, ec);
+            else fs::copy_file(it->path(), to, fs::copy_options::overwrite_existing, ec);
+            if (!ec && !fs::is_symlink(to))
+                fs::permissions(to, fs::perms::owner_write, fs::perm_options::add, ec);
+        }
+        if (ec) {
+            std::fprintf(stderr, "[templefrog] cannot copy the game kit to %s: %s\n",
+                         copy.c_str(), ec.message().c_str());
+            return kit;
+        }
+        clear_quarantine(copy);
+        std::ofstream(copy / ".build-stamp", std::ios::binary) << stamp;
+    }
+    std::fprintf(stderr, "[templefrog] the app is quarantined and read-only (opened where it was "
+                         "downloaded?): running the game kit from %s\n", copy.c_str());
+    return copy;
+}
+
 }  // namespace
 
 std::string templefrog_macos_executable_path() {
@@ -111,7 +164,8 @@ std::string templefrog_macos_enter_data_folder() {
     if (!std::getenv("TEMPLEFROG_KIT_DIR")) {
         const fs::path kit = fs::exists(resources / "gamekit", ec) ? resources / "gamekit"
                                                                    : macos / "gamekit";
-        setenv("TEMPLEFROG_KIT_DIR", kit.c_str(), 1);
+        const fs::path use = usable_kit(kit, data, read_all(resources / ".build-stamp"));
+        setenv("TEMPLEFROG_KIT_DIR", use.c_str(), 1);
     }
     // A relative --game path still means the folder TempleFrog was started from.
     if (!std::getenv("TEMPLEFROG_CALLER_CWD")) {
