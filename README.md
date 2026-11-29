@@ -2,7 +2,7 @@
 
 <p align="center"><a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a></p>
 
-**TempleFrog** brings *Frogger's Adventures: Temple of the Frog* (Game Boy Advance, 2001) to Windows, Linux and the Steam Deck as a **static recompilation**: the game's code is translated ahead of time into a native PC program with [gbarecomp](https://github.com/mstan/gbarecomp), then dressed up for PC with a launcher, an in-game menu, sharper and cleaner sound, save states, rewind, controller support and the whole interface in the game's five languages. It plays the game itself, exactly as it was, from **your own ROM and BIOS**.
+**TempleFrog** brings *Frogger's Adventures: Temple of the Frog* (Game Boy Advance, 2001) to Windows, Linux, the Steam Deck and Apple Silicon Macs as a **static recompilation**: the game's code is translated ahead of time into a native PC program with [gbarecomp](https://github.com/mstan/gbarecomp), then dressed up for PC with a launcher, an in-game menu, sharper and cleaner sound, save states, rewind, controller support and the whole interface in the game's five languages. It plays the game itself, exactly as it was, from **your own ROM and BIOS**.
 
 **[⬇ Download TempleFrog](https://devall96.github.io/TempleFrog/)** · [All releases](https://github.com/devall96/TempleFrog/releases) · [Get started](#getting-started) · [What it does](#what-it-does) · [Screenshots](#screenshots)
 
@@ -13,7 +13,7 @@
 > **Made with AI.** Every line of TempleFrog's own code, its changes to gbarecomp and recomp-ui, the tests, the art and this page were written or made by Claude, Anthropic's AI, through Claude Code. A human, [devall96](https://github.com/devall96), came up with the idea, directs it and tests every build, but no human reviews the code line by line. [Who did what](#who-did-what) has the details. If you don't want to run code written that way, don't run this. As with anything on the internet, you run it at your own risk.
 
 > [!WARNING]
-> **Early: version 0.1, tested on one Windows PC.** The Linux AppImage reaches the title screen in Ubuntu, Debian, Fedora, AlmaLinux and Arch containers but hasn't been played on a real Steam Deck yet. The first level and the attract-mode demos of several worlds have been checked closely (fully static: no interpreted code, no missed functions). Later worlds, the bosses and the Temple haven't been played through on TempleFrog yet. Keep a copy of saves you care about.
+> **Early: version 0.1, tested on one Windows PC.** The Linux AppImage reaches the title screen in Ubuntu, Debian, Fedora, AlmaLinux and Arch containers but hasn't been played on a real Steam Deck yet. The Mac app has been played on one MacBook Air (M4). The first level and the attract-mode demos of several worlds have been checked closely (fully static: no interpreted code, no missed functions). Later worlds, the bosses and the Temple haven't been played through on TempleFrog yet. Keep a copy of saves you care about.
 
 > [!NOTE]
 > **Not official.** TempleFrog is a fan project. It isn't made by, affiliated with or endorsed by Konami or Nintendo, or by the authors of gbarecomp. Please [open an issue here](https://github.com/devall96/TempleFrog/issues) for TempleFrog problems.
@@ -78,7 +78,9 @@ The game graphics in these screenshots come from a legally obtained copy of the 
 
 **On Linux and the Steam Deck:** download **TempleFrog-0.2.2-linux-x86_64.AppImage**, make it executable (`chmod +x`, or *Properties → Permissions* in your file manager) and run it; pick your ROM and BIOS in the launcher. It needs a 64-bit distro with glibc 2.27 or newer (Ubuntu 20.04, Debian 10, Fedora 29, any SteamOS 3 and later) and OpenGL. TempleFrog runs from `~/.local/share/TempleFrog`, where your saves and settings live; an empty `portable.txt` next to the AppImage keeps everything in a `TempleFrog-data` folder beside it instead. On a Steam Deck, add the AppImage to Steam (*Add a Non-Steam Game*) to play it in Game Mode.
 
-**With [RecompLauncher](https://recomplauncher.com)** (Windows, Linux and the Steam Deck): install TempleFrog there and pick your ROM (the .gba, or a .zip with it inside) on its setup screen; it checks the ROM, builds the game from it (once, a minute or two), starts the game straight away and has TempleFrog's settings on the game's page. The BIOS still goes in the `bios` folder as `gba_bios.bin` (next to `TempleFrog.exe`, or in `~/.local/share/TempleFrog` on Linux; the game page's *Game folder* button opens it), or TempleFrog asks for it on the first start. [Quiver Launcher](https://quiverlauncher.com) lists TempleFrog too. Scripts and shortcuts can start straight into the game with `TempleFrog.exe --game <your ROM>` (or `TempleFrog-0.2.2-linux-x86_64.AppImage --game <your ROM>`).
+**On a Mac** (Apple Silicon, macOS 15 or newer): download **templefrog-0.2.2-macos-arm64.zip**, open it and move `TempleFrog.app` to Applications. TempleFrog isn't notarized by Apple, so the first time macOS refuses to open it: go to *System Settings → Privacy & Security*, choose *Open Anyway* next to the message about TempleFrog and confirm (once per version). Then pick your ROM and BIOS in the launcher. You don't need Xcode. Your saves and settings live in `~/Library/Application Support/TempleFrog`; [`docs/macos.md`](docs/macos.md) has the details, launchers and troubleshooting.
+
+**With [RecompLauncher](https://recomplauncher.com)** (Windows, Linux, the Steam Deck and Macs): install TempleFrog there and pick your ROM (the .gba, or a .zip with it inside) on its setup screen; it checks the ROM, builds the game from it (once, a minute or two), starts the game straight away and has TempleFrog's settings on the game's page. The BIOS still goes in the `bios` folder as `gba_bios.bin` (next to `TempleFrog.exe`, or in `~/.local/share/TempleFrog` on Linux; the game page's *Game folder* button opens it), or TempleFrog asks for it on the first start. [Quiver Launcher](https://quiverlauncher.com) lists TempleFrog too. Scripts and shortcuts can start straight into the game with `TempleFrog.exe --game <your ROM>` (or `TempleFrog-0.2.2-linux-x86_64.AppImage --game <your ROM>`).
 
 In game, **Esc** opens the menu (on a controller: click a stick, or Select + Start). The launcher checks your files against these:
 
@@ -92,7 +94,7 @@ Only the USA release is supported in 0.1.
 ## Your data
 
 - **Nothing is sent anywhere.** No accounts, no telemetry, no update checks, no network use at all.
-- Your save and save states are in the `saves` folder next to `TempleFrog.exe`; your settings in `config.ini`, `input.ini` and `templefrog.ini` in the same folder. Delete them to start over.
+- Your save and save states are in the `saves` folder next to `TempleFrog.exe` (on Linux in `~/.local/share/TempleFrog`, on a Mac in `~/Library/Application Support/TempleFrog`); your settings in `config.ini`, `input.ini` and `templefrog.ini` in the same folder. Delete them to start over.
 - The game built from your ROM and BIOS is in the `native` folder, and box art and the launcher backdrop are made once from your ROM into `assets\img`. All of it stays on your PC.
 
 ## Building it
@@ -111,11 +113,11 @@ build\TempleFrog.exe game.toml
 
 `tools\zig_toolchain.py` downloads Zig 0.17.1 from ziglang.org (100 MB), checks its SHA-256 and trims it to what the game kit needs. The build puts the kit in `build\gamekit`; the first start builds the game from your ROM into `build\native`. `TempleFrog.exe --kit-selftest` checks the kit without a ROM.
 
-On Linux (`build-essential cmake ninja-build libsdl2-dev python3`, or your distro's equivalents), the same with `--platform linux --dest tools/toolchain-cache/zig-linux` and `build/TempleFrog game.toml`.
+On Linux (`build-essential cmake ninja-build libsdl2-dev python3`, or your distro's equivalents), the same with `--platform linux --dest tools/toolchain-cache/zig-linux` and `build/TempleFrog game.toml`. On a Mac, see [`docs/macos.md`](docs/macos.md).
 
 For quick work on the game itself, `-DTEMPLEFROG_GAME_MODULES=OFF` links the code from `generated\` instead: run `tools\regen.ps1` (or `tools/regen.sh`) with your ROM at `roms\frog_us.gba` and your BIOS at `gbarecomp\bios\gba_bios.bin` first. Such a build carries the game and must never be published; the packaging scripts refuse it.
 
-Releases: `tools\package_release.ps1 -Version x.y.z` makes the Windows zip. The Linux AppImage is built by GitHub Actions ([`.github/workflows/linux.yml`](.github/workflows/linux.yml)), or locally with `tools/release_appimage.sh x.y.z`, in an AlmaLinux 8 container with podman (glibc 2.28, so it runs on old systems and every Steam Deck), and checked by `tools/test_appimage_distros.sh` on Ubuntu 20.04/22.04, Debian 11, AlmaLinux 8, Fedora 36/latest and Arch. Every package goes through `tools/audit_package.py`, which refuses ROMs, BIOS files, saves, settings, images made from the ROM, code recompiled from the ROM or BIOS, and personal paths. `tools\perf\run_suite.ps1` is the frame-time suite (1% and 0.1% lows, hitches, stutter). Research notes are in [`docs/`](docs).
+Releases: `tools\package_release.ps1 -Version x.y.z` makes the Windows zip, `tools/package_macos.sh x.y.z` the Mac zip (also built by [`.github/workflows/macos.yml`](.github/workflows/macos.yml)). The Linux AppImage is built by GitHub Actions ([`.github/workflows/linux.yml`](.github/workflows/linux.yml)), or locally with `tools/release_appimage.sh x.y.z`, in an AlmaLinux 8 container with podman (glibc 2.28, so it runs on old systems and every Steam Deck), and checked by `tools/test_appimage_distros.sh` on Ubuntu 20.04/22.04, Debian 11, AlmaLinux 8, Fedora 36/latest and Arch. Every package goes through `tools/audit_package.py`, which refuses ROMs, BIOS files, saves, settings, images made from the ROM, code recompiled from the ROM or BIOS, and personal paths. `tools\perf\run_suite.ps1` is the frame-time suite (1% and 0.1% lows, hitches, stutter). Research notes are in [`docs/`](docs).
 
 ## Who did what
 
