@@ -30,7 +30,7 @@
 | ![The in-game menu, Graphics tab](docs/images/menu-graphics.png) | ![The in-game menu, Game tab: language, rumble, speedrun timer](docs/images/menu-game.png) |
 | ![The in-game menu in French](docs/images/menu-french.png) | ![The lava caves](docs/images/caves.png) |
 
-The game graphics in these screenshots come from a legally obtained copy of the game, as they do on your PC. They're © Konami and aren't part of TempleFrog.
+The game graphics in these screenshots come from a legally obtained copy of the game, as they do on your computer. They're © Konami and aren't part of TempleFrog.
 
 ## What it does
 
@@ -74,7 +74,7 @@ The game graphics in these screenshots come from a legally obtained copy of the 
 2. Put your ROM in `roms\frog_us.gba` and your BIOS in `bios\gba_bios.bin`, or start `TempleFrog.exe` and pick them in the launcher (Play → *Browse For ROM*, Settings → *BIOS*).
 3. Run **TempleFrog.exe** and press **PLAY**. The first time, TempleFrog builds the game from your ROM and BIOS, which takes a minute or two behind a progress window; after that it starts straight away.
 
-**Why the first start builds the game:** TempleFrog's download holds no code or data from the game. Your own ROM and BIOS are recompiled and compiled on your PC with the game kit that comes with TempleFrog (in the `gamekit` folder: TempleFrog's recompiler and the [Zig](https://ziglang.org) C++ compiler). The result goes in the `native` folder. It is built again only when an update changes the recompiler, or when you pick a different ROM or BIOS.
+**Why the first start builds the game:** TempleFrog's download holds no code or data from the game. Your own ROM and BIOS are recompiled and compiled on your computer with the game kit that comes with TempleFrog (in the `gamekit` folder: TempleFrog's recompiler and the [Zig](https://ziglang.org) C++ compiler). The result goes in the `native` folder. It is built again only when an update changes the recompiler, or when you pick a different ROM or BIOS.
 
 **On Linux and the Steam Deck:** download **TempleFrog-0.2.2-linux-x86_64.AppImage**, make it executable (`chmod +x`, or *Properties → Permissions* in your file manager) and run it; pick your ROM and BIOS in the launcher. It needs a 64-bit distro with glibc 2.27 or newer (Ubuntu 20.04, Debian 10, Fedora 29, any SteamOS 3 and later) and OpenGL. TempleFrog runs from `~/.local/share/TempleFrog`, where your saves and settings live; an empty `portable.txt` next to the AppImage keeps everything in a `TempleFrog-data` folder beside it instead. On a Steam Deck, add the AppImage to Steam (*Add a Non-Steam Game*) to play it in Game Mode.
 
@@ -95,7 +95,7 @@ Only the USA release is supported in 0.1.
 
 - **Nothing is sent anywhere.** No accounts, no telemetry, no update checks, no network use at all.
 - Your save and save states are in the `saves` folder next to `TempleFrog.exe` (on Linux in `~/.local/share/TempleFrog`, on a Mac in `~/Library/Application Support/TempleFrog`); your settings in `config.ini`, `input.ini` and `templefrog.ini` in the same folder. Delete them to start over.
-- The game built from your ROM and BIOS is in the `native` folder, and box art and the launcher backdrop are made once from your ROM into `assets\img`. All of it stays on your PC.
+- The game built from your ROM and BIOS is in the `native` folder, and box art and the launcher backdrop are made once from your ROM into `assets\img`. All of it stays on your computer.
 
 ## Building it
 
