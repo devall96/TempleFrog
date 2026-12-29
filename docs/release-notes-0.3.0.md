@@ -17,14 +17,17 @@ Widescreen for the levels, VSync, a stick that hops straight, and no console mak
 - **The left stick moves Frogger without setting it up first.** Until now you had to assign it yourself. It moves him one direction at a time, so a slightly slanted push doesn't send him the wrong way, and letting go of the stick doesn't count as a push the other way.
 - **The settings page keeps what you chose in the in-game menu** (VSync, side bars, pause when unfocused, fast boot, LCD grid).
 - **The in-game menu** no longer has a row held by a mouse that isn't moving.
+- **The left arrow next to a menu setting goes back.** A mouse click on it went forward.
 - **Linux desktops set to 150%, 200% and so on:** the game window and the "Building TempleFrog" window open at their proper size under X11.
 - **Mac:** with Widescreen on, the picture and the in-game menu now fill the window on Retina screens.
 - The four-colour console logo that the shared launcher brought along, and its photograph of the console, are gone from the package. The launcher already showed TempleFrog's own mark and never the logo; the Player 1 card now shows a drawing in place of the photograph. An update does not delete the old logo file from a folder you unpacked earlier, but nothing uses it.
 
 ### Tested
-- Widescreen was played by hand on Windows, on a build before the last fixes: roads, the ruins, water, lava, the sky and several bosses, and switching the setting on and off. No faults found.
+- Widescreen was played by hand on Windows, on a build before the last fixes: roads, the ruins, water, lava, the jungle, the sky, the palace and three of the bosses, and switching the setting on and off. No faults found.
 - With Widescreen off, the pictures and the game's memory were compared with 0.2.2 on Linux, over many places of every world.
-- On a Mac: the game built from the ROM, an update from 0.2.2 that kept the save, a save state and the settings, and the size of the wide window on a Retina screen. This ran as an automatic test.
+- The finished files for Windows, Linux and Mac, as automatic tests: the game built from the ROM in an empty folder, and an update from 0.2.2 kept the saves, a save state and the settings.
+- Frame times on a fast Linux PC, in three levels: a steady 59.73 fps, the same as 0.2.2. With Widescreen on, the slowest 1% of frames are about 1 fps lower.
+- The size of the wide window on a Retina screen, on a Mac, with a build shortly before the last one.
 
 ### Not tested
 - **Steam Deck:** no test on a real one.
