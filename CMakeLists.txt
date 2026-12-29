@@ -195,7 +195,7 @@ add_custom_command(TARGET TempleFrog POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/art/icon/brand_game.tga" "$<TARGET_FILE_DIR:TempleFrog>/assets/img/brand_game.tga"
     # The shared launcher library stages a photograph of a Game Boy Advance
-    # (with its wordmark) for the Controls page and a console maker's logo mark
+    # (with its wordmark) for the player's card and a console maker's logo mark
     # as its default emblem. TempleFrog ships neither: the drawing in art/pad
     # replaces the photograph and TempleFrog's own mark is the emblem.
     # tools/audit_package.py fails a package that holds either.

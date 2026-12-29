@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the handheld shown on the Controls page: an original, generic
+"""Draws the handheld shown on the launcher's player card: an original, generic
 landscape handheld. Taken over from Hyperbolic, in its colours.
 
     python art/pad/make_pad.py
