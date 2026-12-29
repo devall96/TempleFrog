@@ -54,6 +54,11 @@ endif()
 
 add_executable(TempleFrog src/main.cpp src/gax_hq.cpp src/game_policy.cpp src/launch_checks.cpp
     src/level_view.cpp src/game_build.cpp src/build_screen.cpp src/macos_bundle.cpp ${GAME_GENERATED_SOURCES})
+# The TEMPLEFROG_WS_* environment switches of the widescreen checks. Never in a release.
+option(TEMPLEFROG_TEST_SWITCHES "Widescreen test switches (never for players)" OFF)
+if(TEMPLEFROG_TEST_SWITCHES)
+    target_compile_definitions(TempleFrog PRIVATE TEMPLEFROG_TEST_SWITCHES=1)
+endif()
 if(TEMPLEFROG_GAME_MODULES)
     target_compile_definitions(TempleFrog PRIVATE TEMPLEFROG_GAME_MODULES=1)
     # The recompiler players run: one file, no compiler runtime DLLs beside it.
@@ -189,7 +194,15 @@ add_custom_command(TARGET TempleFrog POST_BUILD
         "${CMAKE_CURRENT_SOURCE_DIR}/art/icon/templefrog_256.png" "$<TARGET_FILE_DIR:TempleFrog>/assets/img/icon.png"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/art/icon/brand_game.tga" "$<TARGET_FILE_DIR:TempleFrog>/assets/img/brand_game.tga"
-    COMMENT "Staging the TempleFrog icon")
+    # The shared launcher library stages a photograph of a Game Boy Advance
+    # (with its wordmark) for the Controls page and a console maker's logo mark
+    # as its default emblem. TempleFrog ships neither: the drawing in art/pad
+    # replaces the photograph and TempleFrog's own mark is the emblem.
+    # tools/audit_package.py fails a package that holds either.
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/art/pad/pad_gba.tga" "$<TARGET_FILE_DIR:TempleFrog>/assets/img/pad_gba.tga"
+    COMMAND ${CMAKE_COMMAND} -E rm -f "$<TARGET_FILE_DIR:TempleFrog>/assets/img/brand_mark.tga"
+    COMMENT "Staging the TempleFrog icon and art")
 
 # Menu fonts (chosen pairing A): Chewy titles, Fredoka body/bold. Staged
 # under the names the in-game menu and launcher look for, with licences.
