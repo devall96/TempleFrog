@@ -22,10 +22,11 @@
 
 namespace {
 constexpr std::uint32_t kLayerRecords = 0x60A0, kRecordSize = 0x20, kBankSize = 0x10000;
-constexpr int kHudLayer = 3;
+constexpr int kOverlayLayer = 3;
 struct Layer { int x = 0, y = 0, w = 0, h = 0; };
 Layer g_layer[2];
 int g_width = 240;
+int g_map_width = 0;                   // 0: not in a level
 const std::uint8_t* g_io = nullptr;   // the display registers, live
 
 std::uint32_t get(const std::uint8_t* p, int bytes) {
@@ -57,6 +58,7 @@ constexpr int kMaxObjects = 128;
 
 struct Object {
     int x, y, w, h;                       // picture, relative to the screen
+    int listed;                           // place in the game's own list, 0: not in it
     unsigned key;                         // the game's drawing order: higher is in front
     std::uint32_t tiles;                  // in the ROM
     std::uint8_t bank, priority, order;
@@ -117,24 +119,26 @@ void collect_objects() {
     const auto s16 = [](const std::uint8_t* p) { return static_cast<int>(static_cast<std::int16_t>(get(p, 2))); };
     const int cam_x = s16(iw + kLayerRecords + 0x0C), cam_y = s16(iw + kLayerRecords + 0x10);
     const int count = std::min<int>(iw[kState + 0x30], kMaxObjects), drawn = std::min<int>(iw[kState + 0x31], kMaxObjects);
-    std::array<bool, 256> on_screen{};
+    std::array<int, 256> on_screen{};     // place in the list, from 1
     std::vector<unsigned> keys;
     for (int i = 0; i < drawn; ++i) {
         const std::uint8_t* o = iw + kObjects + kObjectSize * iw[kDrawn + 8 * i];
         const bool hidden = (get(o + 0x34, 2) & 0x4000u) != 0;
         g_next.places.push_back(static_cast<std::uint16_t>(hidden ? 0xF0 : get(o + 0x0A, 1)));
         g_next.places.push_back(static_cast<std::uint16_t>(hidden ? 0 : get(o + 0x08, 2) & 0x1FFu));
-        on_screen[iw[kDrawn + 8 * i]] = true;
+        on_screen[iw[kDrawn + 8 * i]] = i + 1;
         keys.push_back(get(iw + kDrawn + 8 * i + 2, 2));
     }
     for (int i = 0; i < count; ++i) {
         const std::uint8_t* o = iw + kObjects + kObjectSize * static_cast<unsigned>(i);
         const unsigned flags = get(o + 0x34, 2);
-        if ((on_screen[static_cast<std::size_t>(i)] != g_draw_all) || (flags & 0x4008u)) continue;
+        if (((on_screen[static_cast<std::size_t>(i)] != 0) != g_draw_all) || (flags & 0x4008u)) continue;
         const int half_w = o[0x19] / 2, half_h = o[0x18] / 2;
         const int x = s16(o + 2) - cam_x, y = s16(o + 4) - cam_y;
         if (y + half_h < 0 || y - half_h > 160 || x + half_w < -(g_width - 240) || x - half_w > g_width) continue;
-        const std::uint32_t animation = rom(bus, kArt + o[0] * 8u, 4) + o[0x1A] * 12u;
+        // Frogger himself wears a diving helmet in the levels under water, 7 to 9.
+        const bool diving = i == 0 && iw[0x533A] >= 7 && iw[0x533A] <= 9;
+        const std::uint32_t animation = rom(bus, kArt + o[0] * 8u, 4) + o[0x1A] * 12u + (diving ? 480u : 0u);
         const std::uint32_t frames = rom(bus, animation, 4), colors = rom(bus, animation + 4, 4);
         const std::uint32_t tiles = rom(bus, frames + o[0x1B] * 16u + 4, 4);
         if (!frames || !colors || tiles < 0x08000000u) continue;
@@ -144,6 +148,7 @@ void collect_objects() {
         if (shape > 2 || size > 3) continue;
         Object d{};
         d.x = x - half_w + (g_draw_all ? 240 : 0); d.y = y - half_h; d.w = widths[shape][size]; d.h = heights[shape][size];
+        d.listed = on_screen[static_cast<std::size_t>(i)];
         d.tiles = tiles; d.bank = o[0x16] & 15; d.priority = o[0x17] & 3;
         d.key = drawing_key(s16(o + 0x26) + s16(o + 4), o[0x17], flags);
         if ((flags & 0x40u) != 0) {
@@ -159,7 +164,7 @@ void collect_objects() {
         d.order = static_cast<std::uint8_t>(g_draw_all ? 0 : std::count_if(keys.begin(), keys.end(), [&](unsigned k) { return k > d.key; }));
         g_next.objects.push_back(d);
     }
-    std::stable_sort(g_next.objects.begin(), g_next.objects.end(), [](const Object& a, const Object& b) { return a.key > b.key; });
+    std::stable_sort(g_next.objects.begin(), g_next.objects.end(), [](const Object& a, const Object& b) { return a.key != b.key ? a.key > b.key : a.listed < b.listed; });
 }
 
 void on_function(std::uint32_t pc) {
@@ -204,6 +209,7 @@ const gba::WsMarginObjPixel* objects_on_row(int y, int* left, int* width) {
 }
 
 int tile_from_level(int bg, int x, int y, std::uint16_t* out) {
+    if (bg == 2) return gba::kWsTilemapKeepWrapped;   // clouds and water: a pattern that repeats
     if (bg > 1) return gba::kWsTilemapUnavailable;
     // The game may set the scroll registers after the frame has begun: what is on
     // screen on this very line decides.
@@ -219,8 +225,48 @@ int tile_from_level(int bg, int x, int y, std::uint16_t* out) {
     return gba::kWsTilemapReplace;
 }
 
-// The status display: its left half to the left edge, its right half to the right.
-int hud_x(int, int out_x, int, int* x) {
+// BG3 holds what lies over the level: the status display in the corners, and at
+// times a text box or the pause screen. Rows with something in their middle, and
+// the rows that touch them, are such a box. It stays together in the middle, and
+// what is beside it is filled with an empty tile, or, if the row has none (the
+// pattern of the pause screen), with the one it has most of. The first and last
+// column of a frame go to the edges, so the box is as wide as the picture.
+std::array<bool, 32> g_box_row{}, g_box_framed{};
+std::array<int, 32> g_box_fill{};         // a column that holds that tile
+
+void read_overlay(const gba::GbaBus* bus) {
+    const unsigned map = (get(g_io + 0x0E, 2) >> 8 & 31u) * 0x800u;
+    std::array<bool, 32> used{}, middle{};
+    for (unsigned r = 0; r < 32; ++r)
+        for (unsigned c = 0; c < 30; ++c)
+            if (get(bus->vram_ptr() + map + (r * 32 + c) * 2, 2) & 0x3FFu) {
+                used[r] = true;
+                middle[r] = middle[r] || (c >= 11 && c < 19);
+            }
+    for (unsigned r = 0; r < 32; ++r) {
+        std::array<unsigned, 30> row;
+        for (unsigned c = 0; c < 30; ++c) row[c] = get(bus->vram_ptr() + map + (r * 32 + c) * 2, 2);
+        g_box_framed[r] = (row[0] & 0x3FFu) && (row[29] & 0x3FFu);
+        auto best = std::find(row.begin() + 1, row.end() - 1, 0u);
+        if (best == row.end() - 1) best = std::max_element(row.begin() + 1, row.end() - 1, [&](unsigned a, unsigned b) {
+            return std::count(row.begin(), row.end(), a) < std::count(row.begin(), row.end(), b); });
+        g_box_fill[r] = static_cast<int>(best - row.begin());
+    }
+    g_box_row = middle;
+    for (unsigned r = 1; r < 32; ++r) g_box_row[r] = g_box_row[r] || (used[r] && g_box_row[r - 1]);
+    for (unsigned r = 31; r-- > 0;) g_box_row[r] = g_box_row[r] || (used[r] && g_box_row[r + 1]);
+}
+
+int overlay_x(int, int out_x, int y, int* x) {
+    if (g_draw_all) { *x = out_x % 240; return 1; }
+    const std::size_t row = (static_cast<unsigned>(y) + get(g_io + 0x1E, 2)) / 8 & 31u;
+    if (g_box_row[row]) {
+        const int at = out_x - (g_width - 240) / 2;
+        const int edge = g_box_framed[row] ? 8 : 0;
+        *x = out_x < edge ? out_x : out_x >= g_width - edge ? out_x - (g_width - 240)
+            : at >= edge && at < 240 - edge ? at : g_box_fill[row] * 8 + (at & 7);
+        return 1;
+    }
     if (out_x < 120) { *x = out_x; return 1; }
     if (out_x >= g_width - 120) { *x = out_x - (g_width - 240); return 1; }
     return -1;
@@ -230,6 +276,9 @@ bool read_level(const gbarecomp::ExtendedViewFrameInfo* f) {
     auto* bus = gbarecomp::active_bus();
     if (!bus || !f->io || f->io_size < 0x60) return false;
     g_io = f->io;
+    // The mode of the game's main loop: 8 to 23 are the levels, 24 the demos.
+    const int mode = bus->iwram_ptr()[0x5339];
+    if (mode < 8 || mode > 24) return false;
     const auto io = [f](int a) { return static_cast<int>(get(f->io + a, 2)); };
     if ((io(0) & 0x0307) != 0x0300 || (io(8) & 0xFF00) != 0x1C00 || (io(10) & 0xFF00) != 0x1D00) return false;
     for (int bg = 0; bg < 2; ++bg) {
@@ -247,7 +296,7 @@ bool read_level(const gbarecomp::ExtendedViewFrameInfo* f) {
 
 void templefrog_level_view_init(unsigned, unsigned) {
     gba::g_ws_tilemap_provider = tile_from_level;
-    gba::g_ws_bg_x_provider = hud_x;
+    gba::g_ws_bg_x_provider = overlay_x;
     gba::g_ws_bg_x_provider_layers = 0;
     gba::g_ws_obj_margin_provider = objects_on_row;
     g_runtime_fn_entry_hook = on_function;
@@ -261,12 +310,17 @@ void templefrog_level_view_frame(const gbarecomp::ExtendedViewFrameInfo* f) {
     if (!f) return;
     g_width = static_cast<int>(f->view_width);
     g_checked = false;
+    // A loaded state may show a scene that stands still: take its objects now.
+    static std::uint64_t epoch = ~0ull;
+    if (f->state_epoch != epoch) { epoch = f->state_epoch; g_now = {}; collect_objects(); }
     const bool level = read_level(f);
     gba::g_ws_pillarbox = level ? 0 : 1;
-    gba::g_ws_bg_x_provider_layers = level ? 1u << kHudLayer : 0u;
+    gba::g_ws_bg_x_provider_layers = !level ? 0u : g_draw_all ? 0xCu : 1u << kOverlayLayer;
     gba::g_ws_native_view_left = g_draw_all ? 0 : -1;
     gba::g_ws_pillarbox_left = gba::g_ws_pillarbox_right = 0;
     g_left = 0;
+    g_map_width = level ? g_layer[0].w * 8 : 0;
+    if (level) read_overlay(gbarecomp::active_bus());
     if (!level || g_draw_all) return;
     // Slide the picture at the ends of the level, so no margin is empty.
     const int extra = g_width - 240, right = g_layer[0].w * 8 - 240 - g_layer[0].x;
