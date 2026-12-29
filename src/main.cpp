@@ -363,7 +363,7 @@ int main(int argc, char** argv) {
     // Test knob for widescreen research: allow --view-width up to 384 px, with
     // the levels continued from the game's own map (src/level_view.cpp). Not offered to players until the margins are correct.
     if (const char* ws = std::getenv("TEMPLEFROG_WS_EXPERIMENT"); ws && ws[0] == '1') {
-        opts.max_view_width = 384;
+        opts.max_view_width = 480;
         opts.extended_view_init = templefrog_level_view_init;
         opts.extended_view_frame = templefrog_level_view_frame;
     }

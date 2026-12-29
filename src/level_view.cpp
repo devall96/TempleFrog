@@ -9,12 +9,16 @@
 
 #include "gba_bus.h"
 #include "gba_ppu.h"
+#include "runtime_arm.h"
 #include "runtime.h"
 #include "runtime_bus_bridge.h"
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
+#include <vector>
 
 namespace {
 constexpr std::uint32_t kLayerRecords = 0x60A0, kRecordSize = 0x20, kBankSize = 0x10000;
@@ -22,6 +26,7 @@ constexpr int kHudLayer = 3;
 struct Layer { int x = 0, y = 0, w = 0, h = 0; };
 Layer g_layer[2];
 int g_width = 240;
+const std::uint8_t* g_io = nullptr;   // the display registers, live
 
 std::uint32_t get(const std::uint8_t* p, int bytes) {
     std::uint32_t v = 0;
@@ -29,10 +34,182 @@ std::uint32_t get(const std::uint8_t* p, int bytes) {
     return v;
 }
 
+// The scroll registers hold the low bits of the camera position.
+void follow_scroll(Layer& l, int bg) {
+    l.x += static_cast<std::int8_t>(get(g_io + 0x10 + 4 * bg, 1) - static_cast<unsigned>(l.x));
+    l.y += static_cast<std::int8_t>(get(g_io + 0x12 + 4 * bg, 1) - static_cast<unsigned>(l.y));
+}
+
+// ---- objects beside the picture ---------------------------------------------
+//
+// The game draws an object only while it touches the 240 pixels of its own
+// screen (0x08009A58) and keeps the ones it draws in a list. That list also
+// decides what Frogger can touch, so it stays as it is. The others are drawn
+// here, from the same records and the same art in the ROM. Nothing is written
+// to the game's memory: with or without the wide view it runs the same.
+constexpr std::uint32_t kObjects = 0x3720, kObjectSize = 56;   // IWRAM
+constexpr std::uint32_t kState = 0x6110;                       // +0x30 objects, +0x31 drawn ones
+constexpr std::uint32_t kDrawn = 0x6160;                       // 8 bytes each, object number first
+constexpr std::uint32_t kArt = 0x082F8ADC;                     // 8 bytes per kind: list of animations
+constexpr std::uint32_t kSines = 0x080C0EA8;
+constexpr std::uint32_t kBuildOam = 0x08005FC8;                // makes the OAM of the coming picture
+constexpr int kMaxObjects = 128;
+
+struct Object {
+    int x, y, w, h;                       // picture, relative to the screen
+    unsigned key;                         // the game's drawing order: higher is in front
+    std::uint32_t tiles;                  // in the ROM
+    std::uint8_t bank, priority, order;
+    bool turned;
+    int pa, pb, pc, pd;
+    std::array<std::uint16_t, 16> colors;
+};
+// Check of this drawing (TEMPLEFROG_WS_OBJECT_TEST=1, view width 480): the right
+// half shows the game's own screen a second time, drawn from the map and the
+// object records only. Both halves must be the same.
+bool g_draw_all = false;
+std::vector<gba::WsMarginObjPixel> g_row;
+int g_left = 0;
+
+std::uint32_t rom(const gba::GbaBus* bus, std::uint32_t at, int bytes) {
+    at -= 0x08000000u;
+    return bus->rom_ptr() && at + 4 <= bus->rom_size() ? get(bus->rom_ptr() + at, bytes) : 0;
+}
+
+int fixed_mul(int a, int b) {
+    const int v = a * b;
+    return static_cast<std::int16_t>((v < 0 ? v + 255 : v) >> 8);
+}
+
+// The key the game sorts by (0x08009188): lower on the screen is in front,
+// inside the group that the background priority gives.
+unsigned drawing_key(int y, unsigned priority, unsigned flags) {
+    static constexpr unsigned two[] = {0xB000, 0xC000, 0xD000, 0xA000}, three[] = {0x7000, 0x8000, 0x9000, 0x6000};
+    const unsigned group = priority == 0 ? 0xF000 : priority == 1 ? 0xE000
+        : (priority == 2 ? two : three)[flags >> 4 & 3];
+    return (static_cast<unsigned>(y) + group) & 0xFFFFu;
+}
+
+// What the game's own sprites look like in OAM when a set of objects is on
+// screen. The hook below runs before the game copies them there, sometimes a
+// picture or two before; a set counts from the picture in which they match.
+struct Set {
+    std::vector<Object> objects;
+    std::vector<std::uint16_t> places;    // attributes 0 and 1 of the drawn ones, position bits only
+};
+Set g_next, g_now;
+bool g_checked = false;                   // for this picture
+
+bool in_oam(const Set& set, gba::GbaBus* bus) {
+    for (std::size_t i = 0; i + 1 < set.places.size(); i += 2) {
+        const std::uint8_t* at = bus->oam_ptr() + 4 * i;
+        if ((get(at, 2) & 0xFFu) != set.places[i] || (get(at + 2, 2) & 0x1FFu) != set.places[i + 1]) return false;
+    }
+    return !set.places.empty();
+}
+
+void collect_objects() {
+    g_next.objects.clear();
+    g_next.places.clear();
+    auto* bus = gbarecomp::active_bus();
+    if (!bus || g_width <= 240) return;
+    const std::uint8_t* iw = bus->iwram_ptr();
+    const auto s16 = [](const std::uint8_t* p) { return static_cast<int>(static_cast<std::int16_t>(get(p, 2))); };
+    const int cam_x = s16(iw + kLayerRecords + 0x0C), cam_y = s16(iw + kLayerRecords + 0x10);
+    const int count = std::min<int>(iw[kState + 0x30], kMaxObjects), drawn = std::min<int>(iw[kState + 0x31], kMaxObjects);
+    std::array<bool, 256> on_screen{};
+    std::vector<unsigned> keys;
+    for (int i = 0; i < drawn; ++i) {
+        const std::uint8_t* o = iw + kObjects + kObjectSize * iw[kDrawn + 8 * i];
+        const bool hidden = (get(o + 0x34, 2) & 0x4000u) != 0;
+        g_next.places.push_back(static_cast<std::uint16_t>(hidden ? 0xF0 : get(o + 0x0A, 1)));
+        g_next.places.push_back(static_cast<std::uint16_t>(hidden ? 0 : get(o + 0x08, 2) & 0x1FFu));
+        on_screen[iw[kDrawn + 8 * i]] = true;
+        keys.push_back(get(iw + kDrawn + 8 * i + 2, 2));
+    }
+    for (int i = 0; i < count; ++i) {
+        const std::uint8_t* o = iw + kObjects + kObjectSize * static_cast<unsigned>(i);
+        const unsigned flags = get(o + 0x34, 2);
+        if ((on_screen[static_cast<std::size_t>(i)] != g_draw_all) || (flags & 0x4008u)) continue;
+        const int half_w = o[0x19] / 2, half_h = o[0x18] / 2;
+        const int x = s16(o + 2) - cam_x, y = s16(o + 4) - cam_y;
+        if (y + half_h < 0 || y - half_h > 160 || x + half_w < -(g_width - 240) || x - half_w > g_width) continue;
+        const std::uint32_t animation = rom(bus, kArt + o[0] * 8u, 4) + o[0x1A] * 12u;
+        const std::uint32_t frames = rom(bus, animation, 4), colors = rom(bus, animation + 4, 4);
+        const std::uint32_t tiles = rom(bus, frames + o[0x1B] * 16u + 4, 4);
+        if (!frames || !colors || tiles < 0x08000000u) continue;
+        static constexpr int widths[3][4] = {{8, 16, 32, 64}, {16, 32, 32, 64}, {8, 8, 16, 32}};
+        static constexpr int heights[3][4] = {{8, 16, 32, 64}, {8, 8, 16, 32}, {16, 32, 32, 64}};
+        const unsigned shape = rom(bus, animation + 9, 1), size = rom(bus, animation + 10, 1);
+        if (shape > 2 || size > 3) continue;
+        Object d{};
+        d.x = x - half_w + (g_draw_all ? 240 : 0); d.y = y - half_h; d.w = widths[shape][size]; d.h = heights[shape][size];
+        d.tiles = tiles; d.bank = o[0x16] & 15; d.priority = o[0x17] & 3;
+        d.key = drawing_key(s16(o + 0x26) + s16(o + 4), o[0x17], flags);
+        if ((flags & 0x40u) != 0) {
+            const int angle = s16(o + 0x10), sx = s16(o + 0x0C), sy = s16(o + 0x0E);
+            if (!sx || !sy) continue;
+            const int c = static_cast<std::int16_t>(rom(bus, kSines + static_cast<unsigned>((angle + 64) * 2), 2));
+            const int s = static_cast<std::int16_t>(rom(bus, kSines + static_cast<unsigned>(angle * 2), 2));
+            const int ix = static_cast<std::int16_t>(0x10000 / sx), iy = static_cast<std::int16_t>(0x10000 / sy);
+            d.turned = true;
+            d.pa = fixed_mul(c, ix); d.pb = fixed_mul(s, ix); d.pc = fixed_mul(-s, iy); d.pd = fixed_mul(c, iy);
+        }
+        for (unsigned k = 0; k < 16; ++k) d.colors[k] = static_cast<std::uint16_t>(rom(bus, colors + 2 * k, 2) & 0x7FFFu);
+        d.order = static_cast<std::uint8_t>(g_draw_all ? 0 : std::count_if(keys.begin(), keys.end(), [&](unsigned k) { return k > d.key; }));
+        g_next.objects.push_back(d);
+    }
+    std::stable_sort(g_next.objects.begin(), g_next.objects.end(), [](const Object& a, const Object& b) { return a.key > b.key; });
+}
+
+void on_function(std::uint32_t pc) {
+    if (pc == kBuildOam) collect_objects();
+}
+
+const gba::WsMarginObjPixel* objects_on_row(int y, int* left, int* width) {
+    auto* bus = gbarecomp::active_bus();
+    if (!bus || y < 0 || y >= 160) return nullptr;
+    if (!g_checked) {
+        if (in_oam(g_next, bus)) g_now = g_next;
+        else if (!in_oam(g_now, bus)) g_now = {};
+        g_checked = true;
+    }
+    bool any = false;
+    for (const Object& o : g_now.objects) {
+        const int row = y - o.y;
+        if (row < 0 || row >= o.h) continue;
+        if (!any) g_row.assign(static_cast<std::size_t>(g_width), {});
+        any = true;
+        for (int i = 0; i < o.w; ++i) {
+            const int at = o.x + i + g_left;
+            if (at < 0 || at >= g_width) continue;
+            int px = i, py = row;
+            if (o.turned) {
+                const int dx = i - o.w / 2, dy = row - o.h / 2;
+                px = ((o.pa * dx + o.pb * dy) >> 8) + o.w / 2;
+                py = ((o.pc * dx + o.pd * dy) >> 8) + o.h / 2;
+                if (px < 0 || py < 0 || px >= o.w || py >= o.h) continue;
+            }
+            const unsigned pair = rom(bus, o.tiles + static_cast<unsigned>((py / 8 * (o.w / 8) + px / 8) * 32 + py % 8 * 4 + px % 8 / 2), 1);
+            const unsigned color = px & 1 ? pair >> 4 : pair & 15;
+            if (!color) continue;
+            auto& out = g_row[static_cast<std::size_t>(at)];
+            if (!(out.color & 0x8000u) && out.priority <= o.priority) continue;
+            out.color = o.colors[color]; out.priority = o.priority; out.order = o.order;
+        }
+    }
+    if (!any) return nullptr;
+    *left = -g_left; *width = g_width;
+    return g_row.data();
+}
+
 int tile_from_level(int bg, int x, int y, std::uint16_t* out) {
     if (bg > 1) return gba::kWsTilemapUnavailable;
-    const Layer& l = g_layer[bg];
-    const int px = l.x + x, py = l.y + y;
+    // The game may set the scroll registers after the frame has begun: what is on
+    // screen on this very line decides.
+    Layer l = g_layer[bg];
+    follow_scroll(l, bg);
+    const int px = l.x + x - (g_draw_all ? 240 : 0), py = l.y + y;
     auto* bus = gbarecomp::active_bus();
     if (!bus || px < 0 || py < 0 || px >= l.w * 8 || py >= l.h * 8) return gba::kWsTilemapUnavailable;
     const std::uint32_t at = static_cast<std::uint32_t>(bg) * kBankSize +
@@ -51,7 +228,8 @@ int hud_x(int, int out_x, int, int* x) {
 
 bool read_level(const gbarecomp::ExtendedViewFrameInfo* f) {
     auto* bus = gbarecomp::active_bus();
-    if (!bus || !f->io || f->io_size < 0x20) return false;
+    if (!bus || !f->io || f->io_size < 0x60) return false;
+    g_io = f->io;
     const auto io = [f](int a) { return static_cast<int>(get(f->io + a, 2)); };
     if ((io(0) & 0x0307) != 0x0300 || (io(8) & 0xFF00) != 0x1C00 || (io(10) & 0xFF00) != 0x1D00) return false;
     for (int bg = 0; bg < 2; ++bg) {
@@ -60,9 +238,7 @@ bool read_level(const gbarecomp::ExtendedViewFrameInfo* f) {
         l.x = static_cast<int>(get(r + 4, 4)); l.y = static_cast<int>(get(r + 8, 4));
         l.h = static_cast<int>(get(r + 0x18, 2)); l.w = static_cast<int>(get(r + 0x1A, 2));
         if (l.w < 30 || l.h < 20 || l.w * l.h * 2 > static_cast<int>(kBankSize)) return false;
-        // The scroll registers show what is on screen; the record may be a step ahead.
-        l.x += static_cast<std::int8_t>(io(0x10 + 4 * bg) - l.x);
-        l.y += static_cast<std::int8_t>(io(0x12 + 4 * bg) - l.y);
+        follow_scroll(l, bg);   // the record may be a step ahead
         if (l.x < 0 || l.y < 0 || l.x > l.w * 8 - 240 || l.y > l.h * 8 - 160) return false;
     }
     return true;
@@ -72,19 +248,29 @@ bool read_level(const gbarecomp::ExtendedViewFrameInfo* f) {
 void templefrog_level_view_init(unsigned, unsigned) {
     gba::g_ws_tilemap_provider = tile_from_level;
     gba::g_ws_bg_x_provider = hud_x;
-    gba::g_ws_bg_x_provider_layers = 1u << kHudLayer;
+    gba::g_ws_bg_x_provider_layers = 0;
+    gba::g_ws_obj_margin_provider = objects_on_row;
+    g_runtime_fn_entry_hook = on_function;
+    if (const char* e = std::getenv("TEMPLEFROG_WS_OBJECT_TEST"); e && e[0] == '1') {
+        g_draw_all = true;
+        gba::g_ws_obj_native_clip = 1;
+    }
 }
 
 void templefrog_level_view_frame(const gbarecomp::ExtendedViewFrameInfo* f) {
     if (!f) return;
     g_width = static_cast<int>(f->view_width);
+    g_checked = false;
     const bool level = read_level(f);
     gba::g_ws_pillarbox = level ? 0 : 1;
-    gba::g_ws_native_view_left = -1;
+    gba::g_ws_bg_x_provider_layers = level ? 1u << kHudLayer : 0u;
+    gba::g_ws_native_view_left = g_draw_all ? 0 : -1;
     gba::g_ws_pillarbox_left = gba::g_ws_pillarbox_right = 0;
-    if (!level) return;
+    g_left = 0;
+    if (!level || g_draw_all) return;
     // Slide the picture at the ends of the level, so no margin is empty.
     const int extra = g_width - 240, right = g_layer[0].w * 8 - 240 - g_layer[0].x;
     if (extra > 0 && g_layer[0].x + right >= extra)
         gba::g_ws_native_view_left = std::clamp(extra / 2, std::max(0, extra - right), std::min(extra, g_layer[0].x));
+    g_left = gba::g_ws_native_view_left >= 0 ? gba::g_ws_native_view_left : extra / 2;
 }
