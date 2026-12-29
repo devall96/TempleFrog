@@ -357,17 +357,24 @@ int main(int argc, char** argv) {
     // audio" in the in-game menu's Audio tab).
     opts.audio_direct_source = templefrog_gax_hq_source();
 
-    // Video surface. Widescreen needs game-specific view work first, so it
-    // stays hidden; the renderer filters are generic and safe to offer.
+    // Display > Widescreen (config.ini adaptive_view), off by default: the levels
+    // go on beside the original picture, as wide as the window (src/level_view.cpp).
     opts.launcher_expose_widescreen = false;
-    // Test knob for widescreen research: allow --view-width up to 384 px, with
-    // the levels continued from the game's own map (src/level_view.cpp). Not offered to players until the margins are correct.
-    if (const char* ws = std::getenv("TEMPLEFROG_WS_EXPERIMENT"); ws && ws[0] == '1') {
-        opts.max_view_width = 480;
-        opts.extended_view_init = templefrog_level_view_init;
-        opts.extended_view_frame = templefrog_level_view_frame;
-    }
-    opts.launcher_expose_adaptive_view = false;
+    opts.launcher_expose_adaptive_view = true;
+    opts.resize_driven_view = true;
+    opts.max_resize_view_width = kTempleFrogMaxViewWidth;
+    opts.extended_view_init = templefrog_level_view_init;
+    opts.extended_view_frame = templefrog_level_view_frame;
+    opts.presentation_request = templefrog_level_view_request;
+    opts.view_geometry = templefrog_level_view_geometry;
+    opts.ui_native_view_label = "Off";
+    opts.ui_adaptive_view_label = "On";
+    opts.ui_view_mode_row_label = "Widescreen";
+    opts.ui_view_mode_row_description =
+        "Shows more of each level as the window gets wider. Off keeps the original picture.";
+    // Test knob: a fixed --view-width without a window (never offered to players).
+    if (const char* ws = std::getenv("TEMPLEFROG_WS_EXPERIMENT"); ws && ws[0] == '1')
+        opts.max_view_width = kTempleFrogMaxViewWidth;
     // Let players drag the window to any size; sharp bilinear keeps
     // non-integer sizes even, integer scale letterboxes to exact multiples.
     opts.freely_resizable_window = true;

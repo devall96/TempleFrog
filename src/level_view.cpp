@@ -1,4 +1,4 @@
-// A wide view of the levels, read from the game's own memory. EXPERIMENT.
+// Widescreen: a wide view of the levels, read from the game's own memory.
 //
 // The game unpacks the whole level into EWRAM as ready tilemap entries: BG0 at
 // 0x02000000, BG1 at 0x02010000, row by row. It copies only the 32 columns the
@@ -12,6 +12,7 @@
 #include "runtime_arm.h"
 #include "runtime.h"
 #include "runtime_bus_bridge.h"
+#include "view_config.h"
 
 #include <algorithm>
 #include <array>
@@ -23,6 +24,7 @@
 namespace {
 constexpr std::uint32_t kLayerRecords = 0x60A0, kRecordSize = 0x20, kBankSize = 0x10000;
 constexpr int kOverlayLayer = 3;
+constexpr int kMaxWidth = kTempleFrogMaxViewWidth;
 struct Layer { int x = 0, y = 0, w = 0, h = 0; };
 Layer g_layer[2];
 int g_width = 240;
@@ -297,9 +299,7 @@ bool read_level(const gbarecomp::ExtendedViewFrameInfo* f) {
 void templefrog_level_view_init(unsigned, unsigned) {
     gba::g_ws_tilemap_provider = tile_from_level;
     gba::g_ws_bg_x_provider = overlay_x;
-    gba::g_ws_bg_x_provider_layers = 0;
     gba::g_ws_obj_margin_provider = objects_on_row;
-    g_runtime_fn_entry_hook = on_function;
     if (const char* e = std::getenv("TEMPLEFROG_WS_OBJECT_TEST"); e && e[0] == '1') {
         g_draw_all = true;
         gba::g_ws_obj_native_clip = 1;
@@ -309,22 +309,51 @@ void templefrog_level_view_init(unsigned, unsigned) {
 void templefrog_level_view_frame(const gbarecomp::ExtendedViewFrameInfo* f) {
     if (!f) return;
     g_width = static_cast<int>(f->view_width);
+    const bool level = read_level(f), wide = level && g_width > 240;
+    g_map_width = level ? g_layer[0].w * 8 : 0;
+    g_runtime_fn_entry_hook = g_width > 240 ? on_function : nullptr;
+    gba::g_ws_pillarbox = level ? 0 : 1;
+    gba::g_ws_bg_x_provider_layers = !wide ? 0u : g_draw_all ? 0xCu : 1u << kOverlayLayer;
+    gba::g_ws_native_view_left = g_draw_all ? 0 : -1;
+    g_left = 0;
     g_checked = false;
     // A loaded state may show a scene that stands still: take its objects now.
+    // The same when the view has just become wide.
     static std::uint64_t epoch = ~0ull;
-    if (f->state_epoch != epoch) { epoch = f->state_epoch; g_now = {}; collect_objects(); }
-    const bool level = read_level(f);
-    gba::g_ws_pillarbox = level ? 0 : 1;
-    gba::g_ws_bg_x_provider_layers = !level ? 0u : g_draw_all ? 0xCu : 1u << kOverlayLayer;
-    gba::g_ws_native_view_left = g_draw_all ? 0 : -1;
-    gba::g_ws_pillarbox_left = gba::g_ws_pillarbox_right = 0;
-    g_left = 0;
-    g_map_width = level ? g_layer[0].w * 8 : 0;
-    if (level) read_overlay(gbarecomp::active_bus());
-    if (!level || g_draw_all) return;
-    // Slide the picture at the ends of the level, so no margin is empty.
+    static bool was_wide = false;
+    if (f->state_epoch != epoch || wide != was_wide) {
+        epoch = f->state_epoch;
+        was_wide = wide;
+        g_now = {};
+        collect_objects();
+    }
+    if (!wide) return;
+    read_overlay(gbarecomp::active_bus());
+    if (g_draw_all) return;
+    // Slide the picture at the ends of the level, so no margin is empty. A level
+    // narrower than the view (only with --view-width) stands in the middle.
     const int extra = g_width - 240, right = g_layer[0].w * 8 - 240 - g_layer[0].x;
-    if (extra > 0 && g_layer[0].x + right >= extra)
-        gba::g_ws_native_view_left = std::clamp(extra / 2, std::max(0, extra - right), std::min(extra, g_layer[0].x));
-    g_left = gba::g_ws_native_view_left >= 0 ? gba::g_ws_native_view_left : extra / 2;
+    g_left = g_layer[0].x + right >= extra
+        ? std::clamp(extra / 2, std::max(0, extra - right), std::min(extra, g_layer[0].x)) : extra / 2;
+    gba::g_ws_native_view_left = g_left;
+}
+
+void templefrog_level_view_request(gbarecomp::RunOptions::PresentationRequest* request) {
+    // Logos, title, menus, world map and ending are pictures of 240 pixels: they
+    // get the side bars. A level that loads can look like none for a moment.
+    static int without = 0;
+    without = g_map_width ? 0 : std::min(without + 1, 100);
+    request->native_view = without >= 4;
+}
+
+void templefrog_level_view_geometry(gbarecomp::ViewGeometry* geometry, int, int) {
+    // Some boss rooms are narrower than the window: the picture takes their width,
+    // the space beside it gets the side bars. Narrower only when it lasts.
+    static int shown = 0, wanted = 0, asked = 0;
+    const auto rank = [](int width) { return width ? width : 1 << 20; };
+    asked = g_map_width == wanted ? std::min(asked + 1, 100) : 0;
+    wanted = g_map_width;
+    if (rank(wanted) >= rank(shown) || asked >= 12) shown = wanted;
+    if (shown >= 240 && static_cast<unsigned>(shown) < geometry->width)
+        *geometry = gbarecomp::resolve_view_geometry(shown, kMaxWidth, false, kMaxWidth);
 }
