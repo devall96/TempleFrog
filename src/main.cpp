@@ -13,6 +13,7 @@
 #include "gax_hq.h"
 #include "game_policy.h"
 #include "launch_checks.h"
+#include "level_view.h"
 #include "macos_bundle.h"
 #include "runtime.h"
 
@@ -359,10 +360,13 @@ int main(int argc, char** argv) {
     // Video surface. Widescreen needs game-specific view work first, so it
     // stays hidden; the renderer filters are generic and safe to offer.
     opts.launcher_expose_widescreen = false;
-    // Test knob for widescreen research: allow --view-width up to 16:9
-    // (284 px). Not offered to players until the margins are correct.
-    if (const char* ws = std::getenv("TEMPLEFROG_WS_EXPERIMENT"); ws && ws[0] == '1')
-        opts.max_view_width = 284;
+    // Test knob for widescreen research: allow --view-width up to 384 px, with
+    // the levels continued from the game's own map (src/level_view.cpp). Not offered to players until the margins are correct.
+    if (const char* ws = std::getenv("TEMPLEFROG_WS_EXPERIMENT"); ws && ws[0] == '1') {
+        opts.max_view_width = 384;
+        opts.extended_view_init = templefrog_level_view_init;
+        opts.extended_view_frame = templefrog_level_view_frame;
+    }
     opts.launcher_expose_adaptive_view = false;
     // Let players drag the window to any size; sharp bilinear keeps
     // non-integer sizes even, integer scale letterboxes to exact multiples.

@@ -53,7 +53,7 @@ if(NOT TEMPLEFROG_GAME_MODULES)
 endif()
 
 add_executable(TempleFrog src/main.cpp src/gax_hq.cpp src/game_policy.cpp src/launch_checks.cpp
-    src/game_build.cpp src/build_screen.cpp src/macos_bundle.cpp ${GAME_GENERATED_SOURCES})
+    src/level_view.cpp src/game_build.cpp src/build_screen.cpp src/macos_bundle.cpp ${GAME_GENERATED_SOURCES})
 if(TEMPLEFROG_GAME_MODULES)
     target_compile_definitions(TempleFrog PRIVATE TEMPLEFROG_GAME_MODULES=1)
     # The recompiler players run: one file, no compiler runtime DLLs beside it.
