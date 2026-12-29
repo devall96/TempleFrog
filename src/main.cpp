@@ -363,6 +363,7 @@ int main(int argc, char** argv) {
     opts.launcher_expose_adaptive_view = true;
     opts.resize_driven_view = true;
     opts.max_resize_view_width = kTempleFrogMaxViewWidth;
+    opts.adaptive_view_window_width = 284;   // 16:9: the window is wide while it is on
     opts.extended_view_init = templefrog_level_view_init;
     opts.extended_view_frame = templefrog_level_view_frame;
     opts.presentation_request = templefrog_level_view_request;
@@ -371,10 +372,13 @@ int main(int argc, char** argv) {
     opts.ui_adaptive_view_label = "On";
     opts.ui_view_mode_row_label = "Widescreen";
     opts.ui_view_mode_row_description =
-        "Shows more of each level as the window gets wider. Off keeps the original picture.";
-    // Test knob: a fixed --view-width without a window (never offered to players).
+        "Shows more of each level. The window gets wider for it; full screen uses the whole screen. "
+        "Off keeps the original picture.";
+#if defined(TEMPLEFROG_TEST_SWITCHES)
+    // Test builds only: a fixed --view-width without a window.
     if (const char* ws = std::getenv("TEMPLEFROG_WS_EXPERIMENT"); ws && ws[0] == '1')
         opts.max_view_width = kTempleFrogMaxViewWidth;
+#endif
     // Let players drag the window to any size; sharp bilinear keeps
     // non-integer sizes even, integer scale letterboxes to exact multiples.
     opts.freely_resizable_window = true;

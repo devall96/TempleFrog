@@ -70,8 +70,13 @@ struct Object {
 };
 // Check of this drawing (TEMPLEFROG_WS_OBJECT_TEST=1, view width 480): the right
 // half shows the game's own screen a second time, drawn from the map and the
-// object records only. Both halves must be the same.
+// object records only. Both halves must be the same. Only in test builds
+// (cmake -DTEMPLEFROG_TEST_SWITCHES=ON).
+#if defined(TEMPLEFROG_TEST_SWITCHES)
 bool g_draw_all = false;
+#else
+constexpr bool g_draw_all = false;
+#endif
 std::vector<gba::WsMarginObjPixel> g_row;
 int g_left = 0;
 
@@ -300,10 +305,12 @@ void templefrog_level_view_init(unsigned, unsigned) {
     gba::g_ws_tilemap_provider = tile_from_level;
     gba::g_ws_bg_x_provider = overlay_x;
     gba::g_ws_obj_margin_provider = objects_on_row;
+#if defined(TEMPLEFROG_TEST_SWITCHES)
     if (const char* e = std::getenv("TEMPLEFROG_WS_OBJECT_TEST"); e && e[0] == '1') {
         g_draw_all = true;
         gba::g_ws_obj_native_clip = 1;
     }
+#endif
 }
 
 void templefrog_level_view_frame(const gbarecomp::ExtendedViewFrameInfo* f) {

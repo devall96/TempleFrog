@@ -488,14 +488,14 @@ T.update({
    "Ridisegna la pixel art del gioco a 2, 3 o 4 volte la sua dimensione con HQx, smussando bordi e curve prima di scalarla alla finestra. No mantiene i pixel originali."),
  "Widescreen": ("Écran large", "Breitbild", "Panorámico", "Schermo largo"),
  "EXPERIMENTAL": ("EXPÉRIMENTAL", "EXPERIMENTELL", "EXPERIMENTAL", "SPERIMENTALE"),
- "Shows more of each level as the window gets wider. Off keeps the original picture.":
-  ("Montre une plus grande partie de chaque niveau quand la fenêtre s'élargit. Non garde l'image d'origine.",
-   "Zeigt mehr von jedem Level, je breiter das Fenster ist. Aus behält das Originalbild.",
-   "Muestra más de cada nivel cuanto más ancha es la ventana. No mantiene la imagen original.",
-   "Mostra una parte più ampia di ogni livello quando la finestra si allarga. No mantiene l'immagine originale."),
- "Shows more of the world as the window gets wider. Off keeps the original picture.":
-  ("Montre une plus grande partie du monde quand la fenêtre s'élargit. Non garde l'image d'origine.",
-   "Zeigt mehr von der Welt, je breiter das Fenster ist. Aus behält das Originalbild.",
-   "Muestra más del mundo cuanto más ancha es la ventana. No mantiene la imagen original.",
-   "Mostra una parte più ampia del mondo quando la finestra si allarga. No mantiene l'immagine originale."),
+ "Shows more of each level. The window gets wider for it; full screen uses the whole screen. Off keeps the original picture.":
+  ("Montre une plus grande partie de chaque niveau. La fenêtre s'élargit pour cela ; le plein écran utilise tout l'écran. Non garde l'image d'origine.",
+   "Zeigt mehr von jedem Level. Das Fenster wird dafür breiter; im Vollbild wird der ganze Bildschirm genutzt. Aus behält das Originalbild.",
+   "Muestra más de cada nivel. La ventana se ensancha para ello; en pantalla completa se usa toda la pantalla. No mantiene la imagen original.",
+   "Mostra una parte più ampia di ogni livello. La finestra si allarga per questo; a schermo intero si usa tutto lo schermo. No mantiene l'immagine originale."),
+ "Shows more of the world. Make the window wider or go full screen to see it. Off keeps the original picture.":
+  ("Montre une plus grande partie du monde. Élargissez la fenêtre ou passez en plein écran pour la voir. Non garde l'image d'origine.",
+   "Zeigt mehr von der Welt. Dafür das Fenster breiter ziehen oder auf Vollbild gehen. Aus behält das Originalbild.",
+   "Muestra más del mundo. Para verlo, ensancha la ventana o usa la pantalla completa. No mantiene la imagen original.",
+   "Mostra una parte più ampia del mondo. Per vederla, allarga la finestra o passa a schermo intero. No mantiene l'immagine originale."),
 })

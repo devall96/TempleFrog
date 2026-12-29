@@ -49,6 +49,8 @@ The game graphics in these screenshots come from a legally obtained copy of the 
 - Filters: nearest, sharp bilinear, linear, HQ2x / HQ3x / HQ4x (Graphics > Upscaling), scanlines, LCD grid, LCD ghosting.
 - Colour correction: vivid, GBA (unlit or frontlit), GBA SP, classic.
 - **Blurred side bars** (or plain black) when the window is wider or taller than the game.
+- **Widescreen** (Display > Widescreen, off by default, experimental): shows more of each level beside the original picture. Switching it on makes the window 16:9 at the same height, and full screen uses the whole screen; a window you made wider or maximized yourself keeps its size. The title, menus, world map and ending keep the side bars, and so does the rest of the window in rooms that are narrower than it.
+- **VSync** (Display > VSync, on by default): shows each picture in step with your screen, so it doesn't tear. It is off by itself during fast-forward and on screens slower than the game (under 59 Hz).
 
 **Convenience**
 - **Fast boot**: skips the BIOS logo and the start-up logos, straight to the title in about a second and a half.
@@ -57,7 +59,7 @@ The game graphics in these screenshots come from a legally obtained copy of the 
 - One `saves` folder for your save and save states, easy to back up or sync.
 
 **Controls**
-- Keyboard or any controller, remappable in the launcher; the analog stick works too.
+- Keyboard or any controller, remappable in the launcher. The left stick moves Frogger as well as the D-pad, one direction at a time, because he can't hop diagonally.
 - **Button prompts that match your controller**: Xbox, PlayStation or Switch style, or keyboard keys.
 - **Rumble** (optional): when you lose a life, get a 1-up, or pick up an element or a coin.
 

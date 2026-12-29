@@ -37,12 +37,15 @@ Quick wins first: language picker, fast boot, rumble. Then the flagships: widesc
 
 - [x] Blurred side bars (Graphics > Side bars, on by default): letterbox and pillarbox space shows a soft glow of the
       game instead of flat black. Presentation only.
-- [ ] Widescreen / adaptive view: a real wider view of each level. Findings and the phased plan are in
-      docs/WIDESCREEN_RESEARCH.md (the level BG ring is 32 tiles; the HUD and sprites assume 240 px).
+- [x] Widescreen (Display > Widescreen, off by default, experimental): the levels go on beside the original picture,
+      up to 480 px wide. How it works and how it is checked: docs/WIDESCREEN_RESEARCH.md.
+- [ ] Widescreen: play whole worlds with it by hand; so far single places of the levels were compared and played.
+- [ ] Widescreen: frame times on a slow PC and on a real Steam Deck.
+- [x] VSync (Display > VSync, on by default), off by itself in fast-forward.
 - [ ] Frame-time polish: pacing on high-refresh/VRR displays and low input latency. Run tools/perf/run_suite.ps1
       -SaveBaseline first (it opens windows for about 6 minutes, so ask the user before taking the screen).
-- [x] Remappable controls and analog-stick movement: already in gbarecomp (launcher bindings, stick-to-d-pad with a
-      deadzone).
+- [x] Remappable controls and analog-stick movement (launcher bindings). The stick moves Frogger by default and gives
+      one direction at a time, because he can't hop diagonally.
 - [x] Controller glyphs: the in-game menu's prompts follow the last-used controls (keyboard, Xbox/generic, PlayStation
       with drawn shapes, Nintendo); launcher binding chips use the pad's printed names (LT/L2/ZL). Esc now resumes from
       any menu page and Backspace steps back.

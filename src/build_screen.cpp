@@ -9,6 +9,8 @@
 #include <thread>
 
 #if defined(GBAGAME_RECOMP_UI)
+#include "desktop_scale.h"
+
 #include <SDL.h>
 #include <SDL_opengl.h>
 #include "imgui.h"
@@ -68,8 +70,12 @@ bool tf_run_build_screen(const std::function<bool(const TfProgress&, std::string
 #if defined(__APPLE__)
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG);
 #endif
+    // A scaled X11 desktop leaves the enlarging to the program.
+    const float zoom = gbarecomp::x11_window_scale(720, 300);
+    const auto px = [zoom](float v) { return v * zoom; };
     SDL_Window* window = SDL_CreateWindow("TempleFrog", SDL_WINDOWPOS_CENTERED,
-                                          SDL_WINDOWPOS_CENTERED, 720, 300,
+                                          SDL_WINDOWPOS_CENTERED,
+                                          static_cast<int>(px(720)), static_cast<int>(px(300)),
                                           SDL_WINDOW_OPENGL | SDL_WINDOW_ALLOW_HIGHDPI);
     SDL_GLContext gl = window ? SDL_GL_CreateContext(window) : nullptr;
     if (!window || !gl) {
@@ -100,16 +106,17 @@ bool tf_run_build_screen(const std::function<bool(const TfProgress&, std::string
         const std::string body_ttf = fonts + "ui_body.ttf", title_ttf = fonts + "ui_title.ttf";
         std::error_code ec;
         if (std::filesystem::exists(std::filesystem::u8path(body_ttf), ec))
-            body = io.Fonts->AddFontFromFileTTF(body_ttf.c_str(), 20.0f, nullptr,
+            body = io.Fonts->AddFontFromFileTTF(body_ttf.c_str(), px(20), nullptr,
                                                 io.Fonts->GetGlyphRangesDefault());
         if (std::filesystem::exists(std::filesystem::u8path(title_ttf), ec))
-            title = io.Fonts->AddFontFromFileTTF(title_ttf.c_str(), 34.0f, nullptr,
+            title = io.Fonts->AddFontFromFileTTF(title_ttf.c_str(), px(34), nullptr,
                                                  io.Fonts->GetGlyphRangesDefault());
     }
     // TempleFrog's "temple at dusk" colours (src/main.cpp ui_theme).
     ImGuiStyle& style = ImGui::GetStyle();
+    style.ScaleAllSizes(zoom);
     style.WindowRounding = 0.0f;
-    style.FrameRounding = 6.0f;
+    style.FrameRounding = px(6);
     style.Colors[ImGuiCol_WindowBg] = ImVec4(0x20 / 255.f, 0x10 / 255.f, 0x10 / 255.f, 1.0f);
     style.Colors[ImGuiCol_Text] = ImVec4(0xF0 / 255.f, 0xF0 / 255.f, 0xC0 / 255.f, 1.0f);
     style.Colors[ImGuiCol_FrameBg] = ImVec4(0x40 / 255.f, 0x20 / 255.f, 0x10 / 255.f, 1.0f);
@@ -173,33 +180,33 @@ bool tf_run_build_screen(const std::function<bool(const TfProgress&, std::string
         ImGui::Begin("build", nullptr,
                      ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                          ImGuiWindowFlags_NoSavedSettings);
-        ImGui::SetCursorPos(ImVec2(28, 24));
+        ImGui::SetCursorPos(ImVec2(px(28), px(24)));
         if (title) ImGui::PushFont(title);
         ImGui::TextUnformatted(failed ? tx("TempleFrog couldn't build the game")
                                       : tx("Building TempleFrog"));
         if (title) ImGui::PopFont();
         if (body) ImGui::PushFont(body);
-        ImGui::SetCursorPosX(28);
-        ImGui::PushTextWrapPos(io.DisplaySize.x - 28);
+        ImGui::SetCursorPosX(px(28));
+        ImGui::PushTextWrapPos(io.DisplaySize.x - px(28));
         if (!failed) {
             ImGui::TextColored(muted, "%s",
                 tx("TempleFrog is making the game from your own ROM and BIOS. This happens "
                    "once and takes a minute or two."));
             ImGui::Spacing();
-            ImGui::SetCursorPosX(28);
-            ImGui::ProgressBar(fraction, ImVec2(io.DisplaySize.x - 56, 26), "");
-            ImGui::SetCursorPosX(28);
+            ImGui::SetCursorPosX(px(28));
+            ImGui::ProgressBar(fraction, ImVec2(io.DisplaySize.x - px(56), px(26)), "");
+            ImGui::SetCursorPosX(px(28));
             const long secs = static_cast<long>(std::chrono::duration_cast<std::chrono::seconds>(
                 std::chrono::steady_clock::now() - started).count());
             ImGui::TextColored(muted, "%s  (%ld s)", text.c_str(), secs);
         } else {
             ImGui::TextColored(warn, "%s", err.c_str());
             ImGui::Spacing();
-            ImGui::SetCursorPosX(28);
+            ImGui::SetCursorPosX(px(28));
             ImGui::TextColored(muted, "%s %s", tx("Details are in"), log_path.c_str());
             ImGui::Spacing();
-            ImGui::SetCursorPosX(28);
-            if (ImGui::Button(tx("Close"), ImVec2(140, 36))) closed = true;
+            ImGui::SetCursorPosX(px(28));
+            if (ImGui::Button(tx("Close"), ImVec2(px(140), px(36)))) closed = true;
         }
         ImGui::PopTextWrapPos();
         if (body) ImGui::PopFont();

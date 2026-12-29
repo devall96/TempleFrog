@@ -1,11 +1,43 @@
 # Widescreen research
 
-Status 2026-11-15: findings and a plan. Nothing is offered to players yet.
+Status 2026-12-28: built, as Display > Widescreen, off by default and marked experimental. The code is
+`src/level_view.cpp`. The first part of this page says how it works; the second part is the research of
+2026-11-15 it started from, kept for the record (the plan there was not followed: no streaming calls, no wider ring).
 
-## What a wider view shows today
+## How it works
 
-Test knob: `TEMPLEFROG_WS_EXPERIMENT=1` lets `--view-width` go up to 284 (16:9 at 160 lines). gbarecomp's
-extended view then renders 22 extra columns on each side straight from the game's own VRAM.
+- **Width.** The view is as wide as the window's shape asks for, from 240 up to 480 pixels at 160 lines. The normal
+  window is 3:2, the shape of the console's screen; switching Widescreen on makes it 284 pixels wide (16:9, whole
+  game pixels) at the same height, or the largest size that fits the screen, and switching it off makes it 3:2 again.
+  Full screen, a maximized window and one the player made wider keep their size. That is gbarecomp's
+  `RunOptions::adaptive_view_window_width`, which a game has to ask for. The game itself runs the same with or without it: nothing is written to its memory.
+- **Level layers (BG0, BG1).** The game unpacks the whole level into EWRAM as ready tilemap entries (BG0 at
+  `0x02000000`, BG1 at `0x02010000`, row by row). The added columns are read from there. One record per layer in
+  IWRAM, `0x20` bytes from `0x030060A0`: camera x at +4 and y at +8, height and width in tiles at +0x18 and +0x1A.
+- **Clouds and water (BG2)** are a pattern that repeats, so they go on by themselves.
+- **Status display, text boxes, pause screen (BG3).** The two corners go to the edges of the picture. A box stays
+  together in the middle and its frame reaches the edges.
+- **Objects.** The game draws an object only while it touches its own 240 pixels (`0x08009A58`), and the same list
+  decides what Frogger can touch, so it stays as it is. The others are drawn from the same records and the same art.
+- **Ends of a level.** The picture slides, so that no margin is empty. A level narrower than the window (some boss
+  rooms) takes its own width and gets the side bars for the rest.
+- **Logos, title, menus, world map and ending** are pictures of 240 pixels and keep the side bars.
+
+## How it is checked
+
+A build with `-DTEMPLEFROG_TEST_SWITCHES=ON` (never a release) knows two environment switches:
+
+- `TEMPLEFROG_WS_EXPERIMENT=1` lets `--view-width` go up to 480 without a window.
+- `TEMPLEFROG_WS_OBJECT_TEST=1` with `--view-width 480` draws the game's own screen a second time beside itself, from
+  the map and the object records only. Both halves must be the same.
+
+Widescreen on and off must also leave the same memory after the same key presses.
+
+# Research of 2026-11-15
+
+## What a wider view showed then
+
+gbarecomp's extended view renders 22 extra columns on each side straight from the game's own VRAM.
 
 Frames from level 1 and the attract demos (jungle-temple and lava-cave levels) at 284 wide:
 
@@ -47,7 +79,7 @@ Frogger's fit:
 - The Zero route (call the game's own streamer at shifted positions) is the safer way to get pixel-exact margins,
   because it reuses the game's metatile-to-tile drawing instead of re-implementing it.
 
-## What real widescreen needs
+## What real widescreen seemed to need
 
 1. **Wider level rings.** Switch the level BGs to 512-wide maps (BGxCNT size bit) and make the column streamer fill
    64 columns, drawing the extra columns on both sides. Needs the level renderer and its streaming entry points
@@ -64,7 +96,7 @@ Frogger's fit:
 Changes go in through reviewed game metadata and hooks, never by hand-editing generated code. With widescreen off,
 the run must stay byte-identical.
 
-## Phases (following Mega Man Zero's design)
+## Phases as planned (following Mega Man Zero's design)
 
 1. Trace the level renderer: log BG map writes (screen blocks 28/29) with a bus write observer while walking level 1
    and a sideways level, and find the full-reload and incremental streamer functions, their state structs and the
