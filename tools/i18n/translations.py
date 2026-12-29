@@ -251,6 +251,11 @@ T = {
    "Mischt jedes Bild mit dem vorherigen wie die träge Reaktion des Originalbildschirms. Mildert Flackereffekte.",
    "Mezcla cada fotograma con el anterior, como la respuesta lenta de la pantalla original. Suaviza los parpadeos.",
    "Fonde ogni fotogramma con il precedente, come la risposta lenta dello schermo originale. Ammorbidisce gli sfarfallii."),
+ "Show each picture in step with your screen, so it doesn't tear. Off can feel a little quicker, but the picture may tear.":
+  ("Affiche chaque image au rythme de votre écran, pour qu'elle ne se déchire pas. Désactivé, le jeu peut sembler un peu plus réactif, mais l'image peut se déchirer.",
+   "Zeigt jedes Bild im Takt deines Bildschirms, damit es nicht zerreißt. Ohne VSync kann sich das Spiel etwas direkter anfühlen, aber das Bild kann zerreißen.",
+   "Muestra cada imagen al ritmo de tu pantalla para que no se corte. Desactivado puede responder un poco antes, pero la imagen puede cortarse.",
+   "Mostra ogni immagine al passo con lo schermo, così non si spezza. Disattivato può sembrare un po' più pronto, ma l'immagine può spezzarsi."),
  "Pause when unfocused": ("Pause hors focus", "Pause ohne Fokus", "Pausa sin foco", "Pausa senza focus"),
  "Pause the game while you are in another window, and carry on when you come back.":
   ("Met le jeu en pause quand vous êtes dans une autre fenêtre, et reprend à votre retour.",

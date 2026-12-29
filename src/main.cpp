@@ -380,6 +380,10 @@ int main(int argc, char** argv) {
     opts.rewind_history_seconds = 30;
     opts.rewind_capture_interval_frames = 15;
 
+    // Frogger hops up, down, left or right, never diagonally. With two
+    // directions held the game only tries up or down.
+    opts.stick_four_way = true;
+
     // Game > Language and Game > Rumble (src/game_policy.cpp).
     {
         std::string exe_dir = ".";
