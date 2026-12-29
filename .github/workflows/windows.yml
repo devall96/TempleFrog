@@ -1,0 +1,113 @@
+# Builds the Windows release (TempleFrog-<version>-windows-x64.zip) with MSYS2
+# MINGW64 and checks the packaged program's game kit. It publishes nothing.
+#
+# No ROM or BIOS is involved anywhere: the zip carries no code made from the
+# game. Players' copies are recompiled and compiled into game modules on their
+# own PCs with the game kit the zip packs (gbarecomp/docs/GAME_MODULES.md). Here
+# the check unpacks the zip and builds and loads a stand-in module with that kit
+# (--kit-selftest). The audit runs without the ROM and BIOS byte check, which
+# whoever releases the zip does on their own machine (tools/audit_package.py).
+name: Windows zip
+
+on:
+  workflow_dispatch:
+  push:
+    # fix/**: a fix release is built and tested on its branch before it is on main.
+    branches: [main, "fix/**"]
+    paths:
+      - "src/**"
+      - "gbarecomp"
+      - "recomp-ui"
+      - "CMakeLists.txt"
+      - "game.toml"
+      - "recomplauncher.json"
+      - "art/**"
+      - "docs/README-release.txt"
+      - "tools/package_release.ps1"
+      - "tools/*.py"
+      - ".github/workflows/windows.yml"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    # Windows PowerShell 5.1, which package_release.ps1 is written for.
+    shell: powershell
+
+jobs:
+  zip:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Version
+        id: ver
+        shell: bash
+        run: |
+          v=$(sed -n 's/^project(TempleFrog VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "TempleFrog $v"
+
+      # The runner's own MSYS2, where package_release.ps1 looks for the licences.
+      # SDL2 is pinned to MSYS2's last real SDL2 package: its "SDL2" is now
+      # sdl2-compat, whose SDL2.dll needs SDL3.dll beside it.
+      - name: Tools
+        shell: C:\msys64\usr\bin\bash.exe --login -eo pipefail {0}
+        run: |
+          export PATH=/usr/bin:$PATH
+          sdl=mingw-w64-x86_64-SDL2-2.32.10-1-any.pkg.tar.zst
+          pacman -Sy --needed --noconfirm mingw-w64-x86_64-{gcc,cmake,ninja}
+          curl -fsSL -o "/tmp/$sdl" "https://repo.msys2.org/mingw/mingw64/$sdl"
+          echo "5991afbcfeb2f8b838ab80b2270d713a727199ca392715677a7c1931a0d9ecef  /tmp/$sdl" | sha256sum -c
+          pacman -U --noconfirm "/tmp/$sdl"
+          pacman -Q | grep -E 'x86_64-(gcc|cmake|ninja|SDL2|libwinpthread|libstdc)'
+
+      - name: Zig for the game kit (cached)
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: tools/toolchain-cache/zig-windows
+          key: zig-windows-${{ hashFiles('tools/zig_toolchain.py') }}
+
+      - name: Fetch or check Zig
+        run: python tools\zig_toolchain.py --platform windows --dest tools\toolchain-cache\zig-windows
+
+      - name: Build
+        run: |
+          $env:PATH = "C:\msys64\mingw64\bin;$env:PATH"
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build build --target TempleFrog templefrog_gamekit
+          exit $LASTEXITCODE
+
+      - name: Package
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools\package_release.ps1 -Version "${{ steps.ver.outputs.version }}"
+
+      - name: Check the packaged program
+        run: |
+          # From the zip, in a folder with a space, without MSYS2 on the PATH: only the DLLs it ships.
+          $dir = Join-Path $env:RUNNER_TEMP 'templefrog check'
+          Expand-Archive "out\release\TempleFrog-${{ steps.ver.outputs.version }}-windows-x64.zip" $dir
+          $exe = Join-Path $dir "TempleFrog-${{ steps.ver.outputs.version }}-windows-x64\TempleFrog.exe"
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          $env:SDL_AUDIODRIVER = 'dummy'
+          $env:SDL_VIDEODRIVER = 'dummy'
+          $p = Start-Process $exe '--kit-selftest' -Wait -PassThru -NoNewWindow `
+              -RedirectStandardOutput "$dir\out.txt" -RedirectStandardError "$dir\err.txt"
+          Get-Content "$dir\out.txt", "$dir\err.txt"
+          if ($p.ExitCode -ne 0) { throw "--kit-selftest failed with exit code $($p.ExitCode)" }
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: TempleFrog-${{ steps.ver.outputs.version }}-windows-x64
+          path: |
+            out/release/TempleFrog-${{ steps.ver.outputs.version }}-windows-x64.zip
+            out/release/SHA256SUMS.txt
+            out/release/BUILDINFO.json

@@ -68,6 +68,11 @@ Copy-Item (Join-Path $root 'docs\README-release.txt') (Join-Path $stage 'README.
 Copy-Item (Join-Path $root 'recomplauncher.json') $stage
 $null = Get-Content (Join-Path $stage 'recomplauncher.json') -Raw | ConvertFrom-Json   # fails the build on bad JSON
 
+# A zip keeps local times without a time zone, and Zig 0.17.1 can lock itself up on files dated in the
+# future. Two days before the commit is in the past in every zone.
+$date = [DateTimeOffset]::FromUnixTimeSeconds([long](git -C $root log -1 --format=%ct)).UtcDateTime.AddDays(-2)
+foreach ($f in Get-ChildItem $stage -Recurse -File -Force) { $f.LastWriteTimeUtc = $date }
+
 # ---- audit ----------------------------------------------------------------
 # ROM/BIOS files, saves, settings, game code (recompiler-made names; with the ROM and BIOS at hand, slices of
 # their bytes too) and personal strings: the Windows account name inside a user path (the public GitHub handle
