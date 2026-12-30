@@ -7,7 +7,13 @@
 > **Mac (Apple Silicon, macOS 15+):** [**templefrog-0.3.0-macos-arm64.zip**](https://github.com/devall96/TempleFrog/releases/download/v0.3.0/templefrog-0.3.0-macos-arm64.zip). Open it, move `TempleFrog.app` to Applications and open it; the first time, choose *Open Anyway* in *System Settings → Privacy & Security* (the app isn't notarized by Apple).
 > Updating: unzip over your old folder (or replace the AppImage or app); your saves and settings stay. The game builds itself again once, the first time you start it.
 
-Widescreen for the levels, VSync, a stick that hops straight, and no console maker's logo in the package any more.
+**The biggest TempleFrog update so far: the levels in real widescreen, VSync, and a stick that hops straight.** Widescreen is off until you turn it on under *Display*, so nothing changes until you want it to.
+
+**In short**
+- See more of every level to the left and right, with its enemies, coins and water, not a stretched picture.
+- No more tearing: VSync is there and on by default.
+- Plug in a controller and play: the left stick works without any setting up.
+- Your saves, save states and settings stay when you update.
 
 ### ✨ New
 - **Widescreen** (Display > Widescreen, experimental, off by default). The levels go on to the left and right of the original picture, with their enemies, coins, water and clouds. Switching it on makes the window 16:9 at the same height, and full screen uses the whole screen. Off gives back the original window and the original picture. The title, menus, world map and ending are pictures of the original width and keep the side bars, and so do rooms that are narrower than your window.
@@ -23,14 +29,15 @@ Widescreen for the levels, VSync, a stick that hops straight, and no console mak
 - The four-colour console logo that the shared launcher brought along, and its photograph of the console, are gone from the package. The launcher already showed TempleFrog's own mark and never the logo; the Player 1 card now shows a drawing in place of the photograph. An update does not delete the old logo file from a folder you unpacked earlier, but nothing uses it.
 
 ### Tested
-- Widescreen was played by hand on Windows, on a build before the last fixes: roads, the ruins, water, lava, the jungle, the sky, the palace and three of the bosses, and switching the setting on and off. No faults found.
-- With Widescreen off, the pictures and the game's memory were compared with 0.2.2 on Linux, over many places of every world.
-- The finished files for Windows, Linux and Mac, as automatic tests: the game built from the ROM in an empty folder, and an update from 0.2.2 kept the saves, a save state and the settings.
-- Frame times on a fast Linux PC, in three levels: a steady 59.73 fps, the same as 0.2.2. With Widescreen on, the slowest 1% of frames are about 1 fps lower.
-- The size of the wide window on a Retina screen, on a Mac, with a build shortly before the last one.
+- **The finished Windows file was played by hand:** the start page, hopping with the stick, being hit by a car and carrying on, Widescreen on, off and still on after a restart, the menu arrows, the skull boss, and a start as administrator. No faults found.
+- **The finished Mac file** was opened, played briefly and listened to: it looks and sounds right.
+- **Widescreen, in more places,** was looked at by hand on Windows with a build before the last fixes: roads, the ruins, water, lava, the jungle, the sky, the palace and three of the bosses. In the lava, jungle and goblin boss spots little was moving, so those say more about the picture than about playing.
+- **With Widescreen off,** the pictures and the game's memory were compared with 0.2.2 on Linux, over many places of every world.
+- **All three finished files,** as automatic tests: the game built from the ROM in an empty folder, and an update from 0.2.2 kept the saves, a save state and the settings.
+- **Frame times** on a fast Linux PC, in three levels: a steady 59.73 fps, the same as 0.2.2. With Widescreen on, the slowest 1% of frames are about 1 to 3 fps lower.
 
 ### Not tested
-- **Steam Deck:** no test on a real one.
+- **Steam Deck:** no test on a real one. The Linux file was only tested automatically, not played by hand.
 - **A whole playthrough with Widescreen on.** Only parts of each level were seen.
 - **Frame times with Widescreen on a slow PC.**
 
